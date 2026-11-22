@@ -38,8 +38,8 @@ import * as __tp_node_process from "node:process";
 // ---- tools/bo-xuat-danh-gia/src/bo.ts
 const __tp_m1 = (() => {
 const DANG_BUNDLE = "trustprocure/bo-bang-chung-danh-gia";
-const PHIEN_BAN_BUNDLE = 14;
-const PHIEN_BAN_DOC_DUOC = [10, 11, 12, 13, PHIEN_BAN_BUNDLE];
+const PHIEN_BAN_BUNDLE = 15;
+const PHIEN_BAN_DOC_DUOC = [10, 11, 12, 13, 14, PHIEN_BAN_BUNDLE];
 const TEP_DU_LIEU = "bo-bang-chung.json";
 const TEP_DAC_TA = "DAC-TA.md";
 class BoHongError extends Error {
@@ -217,6 +217,13 @@ function docHang(gt, duong, phienBan) {
     if (phienBan < 13 && o["tep"] !== undefined && o["tep"] !== null) {
         throw new BoHongError(`${duong}.tep`, `bộ phiên bản ${String(phienBan)} không mang tệp`);
     }
+    if (phienBan < 15 && o["ghiChuKyThuat"] !== undefined && o["ghiChuKyThuat"] !== null) {
+        throw new BoHongError(`${duong}.ghiChuKyThuat`, `bộ phiên bản ${String(phienBan)} không mang ghi chú kỹ thuật`);
+    }
+    const ghiChuKyThuat = phienBan < 15 ? null : chuoiHayNull(o, "ghiChuKyThuat", duong);
+    if (ghiChuKyThuat !== null && ([...ghiChuKyThuat].length < 1 || [...ghiChuKyThuat].length > 1000)) {
+        throw new BoHongError(`${duong}.ghiChuKyThuat`, "cần một chuỗi 1–1000 ký tự hay null");
+    }
     if (phienBan < 12 && o["dieuKhoan"] !== undefined && o["dieuKhoan"] !== null) {
         throw new BoHongError(`${duong}.dieuKhoan`, `bộ phiên bản ${String(phienBan)} không mang điều khoản`);
     }
@@ -228,6 +235,7 @@ function docHang(gt, duong, phienBan) {
         components: mang(o, "components", duong).map((x, i) => docThanhPhanLuu(x, `${duong}.components[${String(i)}]`)),
         maThieu: mangChuoiHayNull(o, "maThieu", duong),
         ghiChu: chuoiHayNull(o, "ghiChu", duong),
+        ghiChuKyThuat,
         dieuKhoan: phienBan < 12 ? null : docDieuKhoanBo(o["dieuKhoan"], `${duong}.dieuKhoan`),
         tep: phienBan < 13 ? null : docTepBo(o["tep"], `${duong}.tep`),
     };
@@ -1261,6 +1269,12 @@ mang khoá, IV hay bản mã của tệp: người kiểm có tệp (bên mua t�
 nó bằng SHA-256 và so với \`sha256BanRo\` — khớp nghĩa là đúng tệp đã niêm phong cùng giá. Như
 \`ghiChu\` và \`dieuKhoan\`, \`tep\` là **dữ liệu**: không đi vào phép tính nào, và bộ kiểm chỉ
 kiểm kiểu và miền của từng mục.
+
+Từ bundle 15, mỗi hàng của lượt chấm còn mang \`ghiChuKyThuat\`: ghi chú kỹ thuật của gói chấm điểm
+hai phong bì (chào tương đương, tiêu chuẩn, mã hàng) — nhà cung cấp viết nó trong phong bì **kỹ thuật**,
+mở trước giá; lần mở giá gộp nó vào bản rõ từ phong bì ấy, nên phong bì giá không đè được. Chuỗi 1–1000
+ký tự nguyên văn, hay \`null\` khi không có (gói một phong bì, hay nhà cung cấp để trống). Như
+\`ghiChu\`, nó là **dữ liệu**: không đi vào phép tính nào, và bộ kiểm chỉ kiểm kiểu và độ dài.
 
 ## 8. Lớp dữ liệu nền — benchmark giá \`TRUNG_VI_THEO_GOI_V1\`
 
@@ -5534,6 +5548,7 @@ const SHA_DAC_TA_CU = {
     11: "a31604b3c2635f3a0dfa09f88a76f13ba2e1b3b2c7a9e8b8ae937d01be64caa5",
     12: "5ca145fc32ca0dbf134035ccf21ff4718f423f6369b023e498940631a5eca038",
     13: "402b13a2fbaa19afb06029cbe3fb1baa0f045708d1dd6234de66b06dc5381d42",
+    14: "42d210463fa742ea35adc3482a6d16abe6373d0da31c7854aac776c71beb276a",
 };
 const HAM_THUAN_THAT = (chinhSach, dauVao) => {
     const cs = [];
