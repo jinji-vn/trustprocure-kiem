@@ -6,25 +6,32 @@ không phải tin máy chủ TrustProcure, vì bộ kiểm không nằm trên m�
 
 ## Tải và kiểm tệp
 
-Bản `v6` (2026-11-17) — đọc bộ bằng chứng **phiên bản 10 tới 14**. Phiên bản 14 mang lớp «Chấm điểm» của gói chấm điểm có trọng số
-(`DAC-TA.md` §14): bộ kiểm tính lại điểm từng tiêu chí từ mọi hàng điểm của người chấm, điểm chi phí, tổng điểm, hạng điểm; kiểm điểm kỹ
-thuật chốt TRƯỚC lần yêu cầu mở giá, đủ người chấm, người chấm không là người tạo gói, người mời hay người điều phối mở thầu, chứng cứ
-thuộc chính báo giá. Lệnh `bien-nhan` đọc cả biên nhận `trustprocure-receipt-v2` (gói chấm điểm: hai phong bì, một chữ ký). Phiên bản 13
-mang tệp đính kèm niêm phong, không khoá (`DAC-TA.md` §7); 12 mang điều khoản; 11 mang lớp «Gợi ý máy» (`DAC-TA.md` §13) và mục «Yêu cầu
-của gói» (`DAC-TA.md` §11.4). Đường dẫn ghim theo commit `0b167ad`, không đổi được về sau:
+Bản `v7` (2026-11-22) — đọc bộ bằng chứng **phiên bản 10 tới 15**. Phiên bản 15 thêm vào mỗi hàng của lượt chấm khoá `ghiChuKyThuat` — ghi chú kỹ thuật
+của gói hai phong bì (chuỗi 1–1000 ký tự hay `null`; dữ liệu, không tính lại, `DAC-TA.md` §7). Bộ 10–14 kiểm như v6; văn bản đặc tả 14 nhận
+theo băm ghim. Phiên bản 14 mang lớp «Chấm điểm» (`DAC-TA.md` §14): bộ kiểm tính lại điểm từng tiêu chí, điểm chi phí, tổng điểm, hạng
+điểm; kiểm điểm kỹ thuật chốt TRƯỚC lần yêu cầu mở giá, đủ người chấm, người chấm không là người tạo gói, người mời hay người điều phối mở
+thầu. Lệnh `bien-nhan` đọc cả biên nhận `trustprocure-receipt-v2`. Phiên bản 13 mang tệp đính kèm niêm phong (`DAC-TA.md` §7); 12 mang
+điều khoản; 11 mang lớp «Gợi ý máy» (`DAC-TA.md` §13) và mục «Yêu cầu của gói» (`DAC-TA.md` §11.4). Đường dẫn ghim theo commit `5b1bc21`, không đổi được về sau:
 
 ```
-curl -LO https://raw.githubusercontent.com/jinji-vn/trustprocure-kiem/0b167ad68c29f8a4c53b4f6c8a933e551478354b/kiem-bang-chung.mjs
+curl -LO https://raw.githubusercontent.com/jinji-vn/trustprocure-kiem/5b1bc21f9c5b8acbe9b255a0af8408ca62210221/kiem-bang-chung.mjs
 sha256sum kiem-bang-chung.mjs
 ```
 
 SHA-256 phải đúng bằng:
 
 ```
-0e9923f147ebcd06c1700e4418769b89282cc8c95b2ec37c5c72586161c699a4
+0fe4b20dc7cce3db6b42e8e5918e9bfac69ff7d114738682a6f96126ba78c29c
 ```
 
 (Windows PowerShell: `Get-FileHash kiem-bang-chung.mjs -Algorithm SHA256`.) Lệch một ký tự thì đừng chạy.
+
+Bản `v6` (2026-11-17, đọc bộ 10 tới 14) vẫn tải được theo commit cũ:
+
+```
+curl -LO https://raw.githubusercontent.com/jinji-vn/trustprocure-kiem/0b167ad68c29f8a4c53b4f6c8a933e551478354b/kiem-bang-chung.mjs
+sha256sum kiem-bang-chung.mjs   # 0e9923f147ebcd06c1700e4418769b89282cc8c95b2ec37c5c72586161c699a4
+```
 
 Bản `v5` (2026-11-09, đọc bộ 10 tới 13) vẫn tải được theo commit cũ:
 
@@ -81,7 +88,7 @@ Khoá công khai lấy tại `https://trustprocure.jinji.vn/.well-known/trustpro
 
 ## Nguồn
 
-Tệp này **sinh ra** từ kho TrustProcure (`tools/bo-xuat-danh-gia/phat-hanh/kiem-bang-chung.mjs`; bản `v6` từ commit `e3c80f2`, bản `v5` từ commit `55bc70c`, bản `v4` từ commit `9c4843f`, bản `v3` từ commit `a8e8554`, bản `v2` từ commit `018c764`, bản `v1` từ
+Tệp này **sinh ra** từ kho TrustProcure (`tools/bo-xuat-danh-gia/phat-hanh/kiem-bang-chung.mjs`; bản `v7` từ commit `4ab7137`, bản `v6` từ commit `e3c80f2`, bản `v5` từ commit `55bc70c`, bản `v4` từ commit `9c4843f`, bản `v3` từ commit `a8e8554`, bản `v2` từ commit `018c764`, bản `v1` từ
 commit `8d4f69a`), không sửa tay. Mỗi bản phát hành ghim theo một commit của kho này; bản mới có commit và băm mới, ghi ở `SHA256SUMS` và ở
 hướng dẫn người mua.
 
@@ -95,6 +102,7 @@ hướng dẫn người mua.
 | v4 | 2026-11-08 | 10, 11, 12 (12 có điều khoản) | `676138f981c7501eb9c615bbd5c6979f4ebaa761` | `a57f488539db14d96005fce4e0f541333ec5e5093bd9466b5332095c6eb56a6b` |
 | v5 | 2026-11-09 | 10, 11, 12, 13 (13 có tệp, không khoá) | `a9ed0864ff1a6eff4794a067883f883814225d6e` | `44a599964529cd734a63de9e654e06d7d867eb7287289b225d8f1ad17fe4197e` |
 | v6 | 2026-11-17 | 10–14 (14 có lớp chấm điểm); biên nhận v1, v2 | `0b167ad68c29f8a4c53b4f6c8a933e551478354b` | `0e9923f147ebcd06c1700e4418769b89282cc8c95b2ec37c5c72586161c699a4` |
+| v7 | 2026-11-22 | 10–15 (15 có ghi chú kỹ thuật ở lượt chấm); biên nhận v1, v2 | `5b1bc21f9c5b8acbe9b255a0af8408ca62210221` | `0fe4b20dc7cce3db6b42e8e5918e9bfac69ff7d114738682a6f96126ba78c29c` |
 
 ---
 
