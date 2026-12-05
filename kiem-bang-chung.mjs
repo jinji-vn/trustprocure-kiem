@@ -38,8 +38,8 @@ import * as __tp_node_process from "node:process";
 // ---- tools/bo-xuat-danh-gia/src/bo.ts
 const __tp_m1 = (() => {
 const DANG_BUNDLE = "trustprocure/bo-bang-chung-danh-gia";
-const PHIEN_BAN_BUNDLE = 15;
-const PHIEN_BAN_DOC_DUOC = [10, 11, 12, 13, 14, PHIEN_BAN_BUNDLE];
+const PHIEN_BAN_BUNDLE = 16;
+const PHIEN_BAN_DOC_DUOC = [10, 11, 12, 13, 14, 15, PHIEN_BAN_BUNDLE];
 const TEP_DU_LIEU = "bo-bang-chung.json";
 const TEP_DAC_TA = "DAC-TA.md";
 class BoHongError extends Error {
@@ -821,7 +821,7 @@ function docRuiRo(gt, duong) {
         danhGia: mang(o, "danhGia", duong).map((x, i) => docDanhGiaRuiRo(x, `${duong}.danhGia[${String(i)}]`)),
     };
 }
-function docGoiYMay(gt, duong) {
+function docGoiYMay(gt, duong, phienBan) {
     const o = doiTuong(gt, duong);
     return {
         nguonThoiGian: chuoi(o, "nguonThoiGian", duong),
@@ -856,7 +856,11 @@ function docGoiYMay(gt, duong) {
         thamChieu: mang(o, "thamChieu", duong).map((x, i) => {
             const p = `${duong}.thamChieu[${String(i)}]`;
             const k = doiTuong(x, p);
-            return { bang: chuoi(k, "bang", p), cot: chuoi(k, "cot", p), id: chuoi(k, "id", p), goiYId: chuoi(k, "goiYId", p) };
+            if (phienBan < 16 && k["o"] !== undefined && k["o"] !== null) {
+                throw new BoHongError(`${p}.o`, `bộ phiên bản ${String(phienBan)} không mang ô của tham chiếu`);
+            }
+            const oThamChieu = phienBan < 16 ? null : chuoiHayNull(k, "o", p);
+            return { bang: chuoi(k, "bang", p), cot: chuoi(k, "cot", p), id: chuoi(k, "id", p), goiYId: chuoi(k, "goiYId", p), o: oThamChieu };
         }),
     };
 }
@@ -1005,7 +1009,7 @@ function docBo(raw) {
         duLieuNen: docDuLieuNen(o["duLieuNen"], "$.duLieuNen"),
         quanTri: docQuanTri(o["quanTri"], "$.quanTri", phienBan !== 10),
         ruiRo: docRuiRo(o["ruiRo"], "$.ruiRo"),
-        goiYMay: phienBan === 10 ? null : docGoiYMay(o["goiYMay"], "$.goiYMay"),
+        goiYMay: phienBan === 10 ? null : docGoiYMay(o["goiYMay"], "$.goiYMay", phienBan),
         yeuCau: phienBan === 10 ? null : docLopYeuCauBo(o["yeuCau"], "$.yeuCau"),
         chamDiem: phienBan < 14 ? null : docLopChamDiem(o["chamDiem"], "$.chamDiem"),
     };
@@ -1979,6 +1983,11 @@ Bộ kiểm chỉ kiểm hai điều về chính lớp ấy, và chúng làm tr�
 2. mỗi \`thamChieu[].goiYId\` là \`id\` của một phần tử \`goiY\` có mặt **và** có ít nhất một hàng \`xacNhan\` trỏ tới nó — một gợi ý đã đi vào
    dữ liệu nghiệp vụ mà không ai xác nhận là một gợi ý máy quyết thay người.
 Ngoài ra \`id\` của \`goiY\` và của \`xacNhan\` không trùng trong lớp. Bundle phiên bản 10 không mang lớp này; bộ kiểm đọc nó như trước.
+
+Từ bundle 16, mỗi mục \`thamChieu\` còn mang \`o\`: ô của gợi ý mà hàng nghiệp vụ đã ghi (với \`rfq_items\`, ô \`dong[i]\` của bản
+nháp mà người mua đã chốt), hay \`null\` khi bảng nghiệp vụ không có cột ô. Khi \`o\` khác \`null\`, luật 2 chặt hơn: phải có một hàng
+\`xacNhan\` trỏ tới **cùng** gợi ý, **cùng** ô \`o\`, với kết quả \`CHAP_NHAN\` hay \`SUA\` — người đã nhận đúng ô ấy, không chỉ một ô
+khác của cùng gợi ý, và không phải \`BAC\`. Bundle 11–15 không mang \`o\`; luật 2 áp cho chúng như trên.
 
 ## 14. Lớp chấm điểm — điểm kỹ thuật, điểm chi phí, tổng điểm, hạng điểm (bundle phiên bản 14)
 
@@ -4852,6 +4861,7 @@ function kiemGoiYMay(bo) {
     }
     const idXacNhan = new Set();
     const coXacNhan = new Set();
+    const oDaNhan = new Set();
     for (const x of lop.xacNhan) {
         if (idXacNhan.has(x.id))
             loi.push(`xác nhận ${x.id} xuất hiện hai lần ở goiYMay.xacNhan (§13)`);
@@ -4859,6 +4869,8 @@ function kiemGoiYMay(bo) {
         if (!idGoiY.has(x.goiYId))
             loi.push(`xác nhận ${x.id} trỏ gợi ý ${x.goiYId} KHÔNG có trong goiYMay.goiY (§13.1)`);
         coXacNhan.add(x.goiYId);
+        if (x.ketQua === "CHAP_NHAN" || x.ketQua === "SUA")
+            oDaNhan.add(JSON.stringify([x.goiYId, x.o]));
     }
     for (const t of lop.thamChieu) {
         const nhan = `${t.bang}.${t.cot} của hàng ${t.id}`;
@@ -4866,8 +4878,13 @@ function kiemGoiYMay(bo) {
             loi.push(`tham chiếu ${nhan} trỏ gợi ý ${t.goiYId} KHÔNG có trong goiYMay.goiY (§13.2)`);
             continue;
         }
-        if (!coXacNhan.has(t.goiYId))
+        if (!coXacNhan.has(t.goiYId)) {
             loi.push(`tham chiếu ${nhan} trỏ gợi ý ${t.goiYId} mà KHÔNG hàng xác nhận nào — máy quyết thay người (§13.2)`);
+            continue;
+        }
+        if (t.o !== null && !oDaNhan.has(JSON.stringify([t.goiYId, t.o]))) {
+            loi.push(`tham chiếu ${nhan} trỏ ô ${t.o} của gợi ý ${t.goiYId} mà KHÔNG hàng xác nhận CHAP_NHAN/SUA cùng ô (§13.2)`);
+        }
     }
     return {
         loi,
@@ -5549,6 +5566,7 @@ const SHA_DAC_TA_CU = {
     12: "5ca145fc32ca0dbf134035ccf21ff4718f423f6369b023e498940631a5eca038",
     13: "402b13a2fbaa19afb06029cbe3fb1baa0f045708d1dd6234de66b06dc5381d42",
     14: "42d210463fa742ea35adc3482a6d16abe6373d0da31c7854aac776c71beb276a",
+    15: "19b60b44d48ddfb63fca080d6bd456621f60c7f607debbed1527b215d2b49e4c",
 };
 const HAM_THUAN_THAT = (chinhSach, dauVao) => {
     const cs = [];
