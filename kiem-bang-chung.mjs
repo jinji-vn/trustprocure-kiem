@@ -1069,6 +1069,17 @@ function docChuKy(byte) {
         return Buffer.from(van.replace(/\s+/gu, ""), "base64");
     return byte;
 }
+function tachTepBienNhan(byte) {
+    const dau = Buffer.from("chu_ky_base64=");
+    const cuoi = byte.length - 1;
+    if (cuoi < 0 || byte[cuoi] !== 0x0a)
+        throw new Error("--tep phải kết thúc bằng một dòng mới.");
+    const dauDong = byte.lastIndexOf(0x0a, cuoi - 1) + 1;
+    if (dauDong === 0 || !byte.subarray(dauDong, dauDong + dau.length).equals(dau)) {
+        throw new Error("--tep phải là văn bản biên nhận rồi một dòng cuối chu_ky_base64=… (tệp «Tải biên nhận» của trang nộp thầu).");
+    }
+    return { vanBan: byte.subarray(0, dauDong), chuKy: docChuKy(byte.subarray(dauDong + dau.length, cuoi)) };
+}
 function docVanBan(van) {
     if (!van.endsWith("\n"))
         return "văn bản biên nhận phải kết thúc bằng một dòng mới";
@@ -1143,7 +1154,7 @@ function kiemBienNhanBangKhoa(vanBan, chuKy, khoa, dauVanTayNeo = null) {
         ],
     };
 }
-return Object.freeze({ docKhoaDaDan, docChuKy, kiemBienNhanBangKhoa });
+return Object.freeze({ docKhoaDaDan, docChuKy, tachTepBienNhan, kiemBienNhanBangKhoa });
 })();
 
 // ---- packages/danh-gia/src/dac-ta.ts
@@ -5838,13 +5849,14 @@ const __tp_m25 = (() => {
 const { readFile } = __tp_node_fs_promises;
 const { argv, exit, stderr, stdout } = __tp_node_process;
 const { TEP_DAC_TA, TEP_DU_LIEU } = __tp_m1;
-const { docChuKy, docKhoaDaDan, kiemBienNhanBangKhoa } = __tp_m2;
+const { docChuKy, docKhoaDaDan, kiemBienNhanBangKhoa, tachTepBienNhan } = __tp_m2;
 const { kiemThuMuc } = __tp_m23;
 const { docCo } = __tp_m24;
 const CACH_DUNG = `Cách dùng (node trần, không cần kho, không mạng):
   node kiem-bang-chung.mjs <thu-muc-bo>
   node kiem-bang-chung.mjs kiem --bo <thu-muc-bo>
   node kiem-bang-chung.mjs bien-nhan --van-ban <tep> --chu-ky <tep> --khoa <JSON-hoac-tep> [--dau-van-tay <hex>]
+  node kiem-bang-chung.mjs bien-nhan --tep <tep-bien-nhan> --khoa <JSON-hoac-tep> [--dau-van-tay <hex>]
 
 <thu-muc-bo> chứa ${TEP_DU_LIEU} và ${TEP_DAC_TA} của một bộ bằng chứng. Kết quả giống hệt "pnpm bang-chung kiem": dòng cuối ok=true
 hoặc ok=false; mã thoát 0 khi đạt, 1 khi không (stderr thêm dòng FAIL).
@@ -5852,14 +5864,19 @@ hoặc ok=false; mã thoát 0 khi đạt, 1 khi không (stderr thêm dòng FAIL)
 bien-nhan: --van-ban là văn bản chính tắc của biên nhận (đúng byte), --chu-ky là chữ ký (tệp DER hoặc văn bản base64), --khoa là
 nội dung JSON lấy từ /.well-known/trustprocure-receipt-keys (dán thẳng, hoặc đường dẫn tới tệp đã lưu). Bộ kiểm không tải khoá.
 --dau-van-tay: SHA-256 của khoá lấy từ một nguồn ngoài máy chủ (hợp đồng, điện thoại); có thì khoá đã dùng phải khớp.
+--tep: tệp «Tải biên nhận» của trang nộp thầu (văn bản chính tắc rồi dòng chu_ky_base64=), thay cho --van-ban và --chu-ky.
 `;
 async function docJsonKhoa(gt) {
     return gt.trimStart().startsWith("{") ? gt : readFile(gt, "utf8");
 }
 async function bienNhan(thamSo) {
-    const co = docCo(thamSo, ["van-ban", "chu-ky", "khoa"], ["dau-van-tay"]);
+    const quaTep = thamSo.includes("--tep");
+    const co = quaTep ? docCo(thamSo, ["tep", "khoa"], ["dau-van-tay"]) : docCo(thamSo, ["van-ban", "chu-ky", "khoa"], ["dau-van-tay"]);
     const khoa = docKhoaDaDan(await docJsonKhoa(co.get("khoa") ?? ""));
-    const kq = kiemBienNhanBangKhoa(await readFile(co.get("van-ban") ?? ""), docChuKy(await readFile(co.get("chu-ky") ?? "")), khoa, co.get("dau-van-tay") ?? null);
+    const { vanBan, chuKy } = quaTep
+        ? tachTepBienNhan(await readFile(co.get("tep") ?? ""))
+        : { vanBan: await readFile(co.get("van-ban") ?? ""), chuKy: docChuKy(await readFile(co.get("chu-ky") ?? "")) };
+    const kq = kiemBienNhanBangKhoa(vanBan, chuKy, khoa, co.get("dau-van-tay") ?? null);
     for (const d of kq.dong)
         stdout.write(d);
     return kq.ok ? 0 : 1;
