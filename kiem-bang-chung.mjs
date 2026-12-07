@@ -25,6 +25,7 @@
 //   packages/danh-gia/src/cham-diem.ts
 //   tools/bo-xuat-danh-gia/src/doc-lap/cham-diem-lai.ts
 //   tools/bo-xuat-danh-gia/src/kiem-cham-diem.ts
+//   tools/bo-xuat-danh-gia/src/kiem-mo-niem-phong.ts
 //   tools/bo-xuat-danh-gia/src/kiem.ts
 //   tools/bo-xuat-danh-gia/src/kiem-thu-muc.ts
 //   tools/bo-xuat-danh-gia/src/tham-so.ts
@@ -38,8 +39,8 @@ import * as __tp_node_process from "node:process";
 // ---- tools/bo-xuat-danh-gia/src/bo.ts
 const __tp_m1 = (() => {
 const DANG_BUNDLE = "trustprocure/bo-bang-chung-danh-gia";
-const PHIEN_BAN_BUNDLE = 16;
-const PHIEN_BAN_DOC_DUOC = [10, 11, 12, 13, 14, 15, PHIEN_BAN_BUNDLE];
+const PHIEN_BAN_BUNDLE = 17;
+const PHIEN_BAN_DOC_DUOC = [10, 11, 12, 13, 14, 15, 16, PHIEN_BAN_BUNDLE];
 const TEP_DU_LIEU = "bo-bang-chung.json";
 const TEP_DAC_TA = "DAC-TA.md";
 class BoHongError extends Error {
@@ -973,6 +974,79 @@ function docLopChamDiem(gt, duong) {
         }),
     };
 }
+function docNguoiMoNiemPhong(gt, duong) {
+    const o = doiTuong(gt, duong);
+    return { userId: chuoi(o, "userId", duong), hoTen: chuoiHayNull(o, "hoTen", duong) };
+}
+function docLopMoNiemPhong(gt, duong) {
+    const o = doiTuong(gt, duong);
+    const g = doiTuong(o["goi"], `${duong}.goi`);
+    return {
+        nguonThoiGian: chuoi(o, "nguonThoiGian", duong),
+        goi: {
+            tieuDe: chuoi(g, "tieuDe", `${duong}.goi`),
+            maNgan: chuoiHayNull(g, "maNgan", `${duong}.goi`),
+            toChuc: chuoiHayNull(g, "toChuc", `${duong}.goi`),
+            hanNop: moc6HayNull(g, "hanNop", `${duong}.goi`),
+            dongLuc: moc6HayNull(g, "dongLuc", `${duong}.goi`),
+            lyDoDongSom: chuoiHayNull(g, "lyDoDongSom", `${duong}.goi`),
+        },
+        soPheDuyetCan: soNguyen(o, "soPheDuyetCan", duong),
+        vongBafo: mang(o, "vongBafo", duong).map((x, i) => {
+            const p = `${duong}.vongBafo[${String(i)}]`;
+            const k = doiTuong(x, p);
+            return {
+                id: chuoi(k, "id", p),
+                soVong: soNguyen(k, "soVong", p),
+                hanNop: moc6(k, "hanNop", p),
+                moLuc: moc6(k, "moLuc", p),
+                dongLuc: moc6HayNull(k, "dongLuc", p),
+            };
+        }),
+        yeuCau: mang(o, "yeuCau", duong).map((x, i) => {
+            const p = `${duong}.yeuCau[${String(i)}]`;
+            const k = doiTuong(x, p);
+            return {
+                id: chuoi(k, "id", p),
+                loai: chuoiHayNull(k, "loai", p),
+                bafoRoundId: chuoiHayNull(k, "bafoRoundId", p),
+                trangThai: chuoi(k, "trangThai", p),
+                breakGlass: logic(k, "breakGlass", p),
+                nguoiXin: docNguoiMoNiemPhong(k["nguoiXin"], `${p}.nguoiXin`),
+                lyDo: chuoi(k, "lyDo", p),
+                xinLuc: moc6(k, "xinLuc", p),
+                duDuyetLuc: moc6HayNull(k, "duDuyetLuc", p),
+                giaiMaLuc: moc6HayNull(k, "giaiMaLuc", p),
+                huyLuc: moc6HayNull(k, "huyLuc", p),
+                nhanChung: k["nhanChung"] === null ? null : docNguoiMoNiemPhong(k["nhanChung"], `${p}.nhanChung`),
+                pheDuyet: mang(k, "pheDuyet", p).map((y, j) => {
+                    const q = `${p}.pheDuyet[${String(j)}]`;
+                    const h = doiTuong(y, q);
+                    return { nguoiDuyet: docNguoiMoNiemPhong(h["nguoiDuyet"], `${q}.nguoiDuyet`), luc: moc6(h, "luc", q) };
+                }),
+                dieuPhoi: mang(k, "dieuPhoi", p).map((y, j) => {
+                    const q = `${p}.dieuPhoi[${String(j)}]`;
+                    const h = doiTuong(y, q);
+                    return { nguoi: docNguoiMoNiemPhong(h["nguoi"], `${q}.nguoi`), luc: moc6(h, "luc", q) };
+                }),
+            };
+        }),
+        baoGia: mang(o, "baoGia", duong).map((x, i) => {
+            const p = `${duong}.baoGia[${String(i)}]`;
+            const k = doiTuong(x, p);
+            return {
+                bidVersionId: chuoi(k, "bidVersionId", p),
+                bidId: chuoi(k, "bidId", p),
+                version: soNguyen(k, "version", p),
+                bafoRoundId: chuoiHayNull(k, "bafoRoundId", p),
+                nhaCungCap: chuoi(k, "nhaCungCap", p),
+                nopLuc: moc6(k, "nopLuc", p),
+                bienNhan: chuoiHayNull(k, "bienNhan", p),
+                chuKy: chuoiHayNull(k, "chuKy", p),
+            };
+        }),
+    };
+}
 function docBo(raw) {
     const o = doiTuong(raw, "$");
     const dang = chuoi(o, "dang", "$");
@@ -995,6 +1069,9 @@ function docBo(raw) {
     if (phienBan >= 14 && o["chamDiem"] === undefined) {
         throw new BoHongError("$.chamDiem", "bộ phiên bản 14 phải mang trường chamDiem (null ở gói không thước)");
     }
+    if (phienBan < 17 && o["moNiemPhong"] !== undefined && o["moNiemPhong"] !== null) {
+        throw new BoHongError("$.moNiemPhong", `bộ phiên bản ${String(phienBan)} không mang lớp mở niêm phong`);
+    }
     return {
         dang,
         phienBan,
@@ -1012,6 +1089,7 @@ function docBo(raw) {
         goiYMay: phienBan === 10 ? null : docGoiYMay(o["goiYMay"], "$.goiYMay", phienBan),
         yeuCau: phienBan === 10 ? null : docLopYeuCauBo(o["yeuCau"], "$.yeuCau"),
         chamDiem: phienBan < 14 ? null : docLopChamDiem(o["chamDiem"], "$.chamDiem"),
+        moNiemPhong: phienBan < 17 ? null : docLopMoNiemPhong(o["moNiemPhong"], "$.moNiemPhong"),
     };
 }
 return Object.freeze({ DANG_BUNDLE, PHIEN_BAN_BUNDLE, PHIEN_BAN_DOC_DUOC, TEP_DU_LIEU, TEP_DAC_TA, BoHongError, docBo });
@@ -1080,7 +1158,7 @@ function tachTepBienNhan(byte) {
     }
     return { vanBan: byte.subarray(0, dauDong), chuKy: docChuKy(byte.subarray(dauDong + dau.length, cuoi)) };
 }
-function docVanBan(van) {
+function docVanBanBienNhan(van) {
     if (!van.endsWith("\n"))
         return "văn bản biên nhận phải kết thúc bằng một dòng mới";
     const dong = van.slice(0, -1).split("\n");
@@ -1118,7 +1196,7 @@ function laP256(spki) {
 }
 function kiemBienNhanBangKhoa(vanBan, chuKy, khoa, dauVanTayNeo = null) {
     const hong = (lyDo) => ({ ok: false, dong: [`LOI-BIEN-NHAN\t${lyDo}\n`, "ok=false\n"] });
-    const truong = docVanBan(vanBan.toString("utf8"));
+    const truong = docVanBanBienNhan(vanBan.toString("utf8"));
     if (typeof truong === "string")
         return hong(truong);
     const kid = truong["kid"] ?? "";
@@ -1154,7 +1232,7 @@ function kiemBienNhanBangKhoa(vanBan, chuKy, khoa, dauVanTayNeo = null) {
         ],
     };
 }
-return Object.freeze({ docKhoaDaDan, docChuKy, tachTepBienNhan, kiemBienNhanBangKhoa });
+return Object.freeze({ docKhoaDaDan, docChuKy, tachTepBienNhan, docVanBanBienNhan, kiemBienNhanBangKhoa });
 })();
 
 // ---- packages/danh-gia/src/dac-ta.ts
@@ -2089,6 +2167,97 @@ tên trong hồ sơ người dùng LÚC XUẤT, không phải lúc chấm.
 ### 14.12 Thông tin, không phán xử
 
 Câu độ nhạy trên màn (điểm nào, trọng số nào thì hai nhà đổi chỗ) không nằm trong bộ: nó tính lại được từ chính các con số của 14.3–14.5.
+
+## 15. Lớp mở niêm phong — ai xin mở, ai duyệt, và báo giá nào đã nộp trước lúc đóng (bundle phiên bản 17)
+
+\`moNiemPhong\` trả lời bốn câu mà người cầm bộ hỏi về lần mở: gói đóng lúc nào; ai xin mở và vì sao; ai duyệt, lúc nào; báo giá nào đã
+nộp, lúc nào, và nhà cung cấp đang giữ biên nhận nào cho nó. Bundle phiên bản 17 luôn có trường này, ở mọi gói. Bundle 10–16 không mang
+trường này. Mọi mốc là ISO 8601 UTC đủ sáu chữ số lẻ, giờ BẮT ĐẦU giao dịch ghi: so chuỗi là so thời gian.
+
+### 15.1 Đầu vào
+
+* \`goi\` — \`{ tieuDe, maNgan, toChuc, hanNop, dongLuc, lyDoDongSom }\`: tên gói, mã ngắn, tên tổ chức mua, hạn nộp, giờ gói đóng nhận
+  báo giá, và lý do người mua ghi khi đóng trước hạn (\`null\` khi đóng đúng hạn).
+* \`soPheDuyetCan\` — số phê duyệt một yêu cầu mở của gói này cần trước khi giải mã.
+* \`vongBafo\` — mọi vòng chào giá lại của gói: \`{ id, soVong, hanNop, moLuc, dongLuc }\`; \`dongLuc\` là \`null\` khi vòng còn mở.
+* \`yeuCau\` — MỌI yêu cầu mở niêm phong của gói, kể cả yêu cầu đã huỷ: \`{ id, loai, bafoRoundId, trangThai, breakGlass, nguoiXin, lyDo,
+  xinLuc, duDuyetLuc, giaiMaLuc, huyLuc, nhanChung, pheDuyet, dieuPhoi }\`. \`nguoiXin\`, \`nhanChung\` và người trong \`pheDuyet[]\`,
+  \`dieuPhoi[]\` là \`{ userId, hoTen }\`. \`pheDuyet[]\` là \`{ nguoiDuyet, luc }\` — mỗi hàng một lần phê duyệt; \`dieuPhoi[]\` là
+  \`{ nguoi, luc }\` — mỗi hàng một lần giao việc giải mã cho tiến trình giải mã. \`trangThai\` là \`PENDING\` (chờ duyệt), \`APPROVED\`
+  (đủ duyệt, chưa giải mã), \`EXECUTED\` (đã giải mã) hay \`CANCELLED\`. \`loai\` là \`KY_THUAT\` hay \`GIA\` ở gói hai phong bì, \`null\`
+  ở gói một phong bì. \`bafoRoundId\` trỏ vòng chào giá lại mà yêu cầu mở, \`null\` khi yêu cầu mở vòng một. \`breakGlass\` là đường
+  khẩn cấp: không gom phê duyệt, phải có \`nhanChung\`.
+* \`baoGia\` — mọi phiên bản báo giá đã nộp cho gói: \`{ bidVersionId, bidId, version, bafoRoundId, nhaCungCap, nopLuc, bienNhan, chuKy }\`.
+  \`bienNhan\` là văn bản chính tắc của biên nhận nộp thầu, nguyên văn từng byte — đúng văn bản nhà cung cấp nhận lúc nộp —, \`chuKy\` là
+  chữ ký của văn bản ấy (DER, mã base64). Phiên bản nộp ở một vòng chào giá lại CHƯA mở niêm phong không có trong \`baoGia\`.
+
+### 15.2 Số phê duyệt cần
+
+\`soPheDuyetCan\` = 2 khi \`quanTri.goi.requiresDualApproval\` là \`true\`, ngược lại 1 (§11.3 nói vì sao gói mang cờ ấy). Khác ⇒ bộ sai.
+
+### 15.3 Người duyệt
+
+Với mỗi yêu cầu:
+
+1. không hàng \`pheDuyet\` nào có \`nguoiDuyet.userId\` bằng \`nguoiXin.userId\`;
+2. các \`nguoiDuyet.userId\` trong \`pheDuyet\` khác nhau từng đôi;
+3. khi \`trangThai\` là \`APPROVED\` hay \`EXECUTED\` và \`breakGlass\` là \`false\`: số hàng \`pheDuyet\` ≥ \`soPheDuyetCan\`;
+4. khi \`breakGlass\` là \`true\` và \`trangThai\` là \`APPROVED\` hay \`EXECUTED\`: \`nhanChung\` khác \`null\` và
+   \`nhanChung.userId\` khác \`nguoiXin.userId\`;
+5. khi \`trangThai\` là \`EXECUTED\`: \`giaiMaLuc\` khác \`null\`.
+
+Có ít nhất một yêu cầu \`EXECUTED\` (bộ chỉ có khi gói đã chấm, tức đã qua một lần giải mã).
+
+### 15.4 Giờ nộp và giờ đóng
+
+\`goi.dongLuc\` khác \`null\`. Với mỗi phần tử \`baoGia\`:
+
+* \`bafoRoundId\` là \`null\` (vòng một): \`nopLuc ≤ goi.dongLuc\`; và khi \`goi.hanNop\` khác \`null\`, \`nopLuc < goi.hanNop\`;
+* \`bafoRoundId\` khác \`null\`: có đúng một phần tử \`vongBafo\` cùng \`id\`; \`nopLuc < hanNop\` của vòng ấy; và khi \`dongLuc\` của
+  vòng khác \`null\`, \`nopLuc ≤ dongLuc\` của vòng.
+
+### 15.5 Giờ đóng và giờ xin mở
+
+Với mỗi yêu cầu: \`bafoRoundId\` là \`null\` ⇒ \`goi.dongLuc ≤ xinLuc\`; \`bafoRoundId\` khác \`null\` ⇒ có đúng một phần tử \`vongBafo\`
+cùng \`id\`, \`dongLuc\` của nó khác \`null\` và \`≤ xinLuc\`. Đây là câu «không ai xin mở khi gói còn nhận báo giá» đọc trên các mốc
+của bộ.
+
+### 15.6 Biên nhận
+
+Với mỗi phần tử \`baoGia\`: \`bienNhan\` khác \`null\`, kết thúc bằng một dòng mới, xuống dòng là LF. Dòng đầu là
+\`trustprocure-receipt-v1\` (các dòng kế, đúng thứ tự: \`alg\`, \`kid\`, \`rfq_id\`, \`bid_id\`, \`version\`, \`ciphertext_sha256\`,
+\`submitted_at\`) hay \`trustprocure-receipt-v2\` (\`alg\`, \`kid\`, \`rfq_id\`, \`bid_id\`, \`version\`, \`ky_thuat_sha256\`,
+\`gia_sha256\`, \`submitted_at\`), mỗi dòng dạng \`tên=giá trị\`. Phải có: \`rfq_id\` bằng \`rfqId\` của bộ; \`bid_id\` bằng \`bidId\`;
+\`version\` bằng \`version\`; \`submitted_at\` bằng \`nopLuc\`; mỗi băm là 64 ký tự hex thường. Băm trong biên nhận là SHA-256 của phong
+bì đã mã hoá mà nhà cung cấp nộp.
+
+Mọi \`bidVersionId\` của \`luotCham[].hang\` có mặt trong \`baoGia\`: báo giá được chấm là báo giá đã nộp. \`bidVersionId\` không lặp.
+
+Nhà cung cấp so biên nhận mình giữ với \`bienNhan\` của phiên bản cùng \`bid_id\` và \`version\`: khác một byte là bộ này nói về một lần
+nộp khác. Người có khoá công khai ký biên nhận (lấy từ một nguồn ngoài hệ thống) kiểm \`chuKy\` trên \`bienNhan\` bằng lệnh
+\`bien-nhan\` của bộ kiểm. Lượt kiểm bộ KHÔNG kiểm chữ ký ấy: nó không cầm khoá nào.
+
+### 15.7 Không đạt khi
+
+Bất kỳ điều nào của 15.2–15.6 không thoả.
+
+### 15.8 Khai — cơ sở dữ liệu đã cưỡng chế, phần này KHÔNG tính lại
+
+Người duyệt và người xin ở hai phiên đăng nhập khác nhau; quyền xin, quyền duyệt, quyền điều phối; xác thực hai lớp còn hiệu lực của người
+điều phối; yêu cầu chỉ tạo được khi gói đã đóng; giải mã chỉ chạy sau khi đủ duyệt. \`tieuDe\`, \`maNgan\`, \`toChuc\`,
+\`lyDo\`, \`lyDoDongSom\`, \`nhaCungCap\`, \`dieuPhoi\`, \`duDuyetLuc\`, \`huyLuc\` và mọi \`hoTen\` là **dữ liệu** để người đọc thấy
+ai làm gì, lúc nào, vì sao; \`hoTen\` là họ tên trong hồ sơ người dùng LÚC XUẤT, không phải lúc ký.
+
+### 15.9 Thứ lớp này KHÔNG chứng minh
+
+* **Giờ.** Mọi mốc là đồng hồ của máy chủ cơ sở dữ liệu, chưa được một bên thứ ba chứng thực. Lớp này đủ để đối chiếu THỨ TỰ nộp, đóng, xin
+  mở, duyệt, giải mã theo đồng hồ ấy; không đủ để phán một báo giá đúng hạn hay quá hạn theo giờ pháp định.
+* **Sổ có bị sửa hay không.** Lớp này là ảnh chụp các hàng cơ sở dữ liệu lúc xuất. Phép kiểm ở trên nói các hàng ấy NHẤT QUÁN với nhau và với
+  biên nhận; nó không nói các hàng ấy chưa từng bị người có quyền trên máy chủ đổi. Chuỗi băm của sổ kiểm toán và bản neo ngoài của nó là
+  một phép kiểm khác, không nằm trong bộ này.
+* **Hai người bàn nhau.** Lớp này cho thấy người duyệt là một tài khoản KHÁC người xin. Nó không cho thấy hai người ấy độc lập với nhau, không
+  bàn trước, hay không cùng nghe một người thứ ba.
+* **Trước giờ mở.** Lớp này không nói gì về việc có ai đọc được báo giá trước lúc giải mã bằng đường ngoài hệ thống.
 `;
 return Object.freeze({ DAC_TA_PHIEN_BAN, DAC_TA });
 })();
@@ -5560,8 +5729,126 @@ function kiemChamDiem(bo, hamThuan = CHAM_DIEM_HAM_THUAN_THAT) {
 return Object.freeze({ CHAM_DIEM_HAM_THUAN_THAT, kiemChamDiem });
 })();
 
-// ---- tools/bo-xuat-danh-gia/src/kiem.ts
+// ---- tools/bo-xuat-danh-gia/src/kiem-mo-niem-phong.ts
 const __tp_m22 = (() => {
+const { docVanBanBienNhan } = __tp_m2;
+const DA_DU_DUYET = ["APPROVED", "EXECUTED"];
+function kiemMoNiemPhong(bo) {
+    const lop = bo.moNiemPhong;
+    if (lop === null)
+        return null;
+    const loi = [];
+    const can = bo.quanTri.goi.requiresDualApproval ? 2 : 1;
+    if (lop.soPheDuyetCan !== can) {
+        loi.push(`soPheDuyetCan đã lưu ${String(lop.soPheDuyetCan)}, tính lại từ quanTri.goi.requiresDualApproval ra ${String(can)} (§15.2)`);
+    }
+    const vong = new Map();
+    for (const v of lop.vongBafo) {
+        if (vong.has(v.id))
+            loi.push(`vòng BAFO ${v.id} xuất hiện hai lần ở moNiemPhong.vongBafo (§15.4)`);
+        vong.set(v.id, v);
+    }
+    let soPheDuyet = 0;
+    let coGiaiMa = false;
+    for (const y of lop.yeuCau) {
+        const nhan = `yêu cầu mở ${y.id}`;
+        const daDuyet = new Set();
+        for (const p of y.pheDuyet) {
+            soPheDuyet += 1;
+            if (p.nguoiDuyet.userId === y.nguoiXin.userId)
+                loi.push(`${nhan}: người duyệt ${p.nguoiDuyet.userId} chính là người xin mở (§15.3.1)`);
+            if (daDuyet.has(p.nguoiDuyet.userId))
+                loi.push(`${nhan}: người ${p.nguoiDuyet.userId} duyệt hai lần (§15.3.2)`);
+            daDuyet.add(p.nguoiDuyet.userId);
+        }
+        if (DA_DU_DUYET.includes(y.trangThai)) {
+            if (!y.breakGlass && y.pheDuyet.length < can) {
+                loi.push(`${nhan}: trạng thái ${y.trangThai} mà chỉ có ${String(y.pheDuyet.length)} phê duyệt, cần ${String(can)} (§15.3.3)`);
+            }
+            if (y.breakGlass && (y.nhanChung === null || y.nhanChung.userId === y.nguoiXin.userId)) {
+                loi.push(`${nhan}: đường khẩn cấp mà ${y.nhanChung === null ? "không có người làm chứng" : "người làm chứng chính là người xin mở"} (§15.3.4)`);
+            }
+        }
+        if (y.trangThai === "EXECUTED") {
+            coGiaiMa = true;
+            if (y.giaiMaLuc === null)
+                loi.push(`${nhan}: trạng thái EXECUTED mà không có giờ giải mã (§15.3.5)`);
+        }
+        if (y.bafoRoundId === null) {
+            if (lop.goi.dongLuc !== null && y.xinLuc < lop.goi.dongLuc) {
+                loi.push(`${nhan}: xin mở lúc ${y.xinLuc}, TRƯỚC giờ gói đóng ${lop.goi.dongLuc} (§15.5)`);
+            }
+        }
+        else {
+            const v = vong.get(y.bafoRoundId);
+            if (v === undefined)
+                loi.push(`${nhan}: trỏ vòng BAFO ${y.bafoRoundId} KHÔNG có trong moNiemPhong.vongBafo (§15.5)`);
+            else if (v.dongLuc === null)
+                loi.push(`${nhan}: xin mở vòng BAFO ${v.id} khi vòng chưa đóng (§15.5)`);
+            else if (y.xinLuc < v.dongLuc)
+                loi.push(`${nhan}: xin mở lúc ${y.xinLuc}, TRƯỚC giờ vòng BAFO đóng ${v.dongLuc} (§15.5)`);
+        }
+    }
+    if (!coGiaiMa)
+        loi.push("không yêu cầu mở nào ở trạng thái EXECUTED, trong khi bộ có lượt chấm (§15.3)");
+    if (lop.goi.dongLuc === null)
+        loi.push("moNiemPhong.goi.dongLuc là null — gói đã chấm phải đã đóng (§15.4)");
+    const daNop = new Set();
+    for (const b of lop.baoGia) {
+        const nhan = `báo giá ${b.bidVersionId}`;
+        if (daNop.has(b.bidVersionId))
+            loi.push(`${nhan} xuất hiện hai lần ở moNiemPhong.baoGia (§15.6)`);
+        daNop.add(b.bidVersionId);
+        if (b.bafoRoundId === null) {
+            if (lop.goi.dongLuc !== null && b.nopLuc > lop.goi.dongLuc)
+                loi.push(`${nhan}: nộp lúc ${b.nopLuc}, SAU giờ gói đóng ${lop.goi.dongLuc} (§15.4)`);
+            if (lop.goi.hanNop !== null && b.nopLuc >= lop.goi.hanNop)
+                loi.push(`${nhan}: nộp lúc ${b.nopLuc}, không trước hạn nộp ${lop.goi.hanNop} (§15.4)`);
+        }
+        else {
+            const v = vong.get(b.bafoRoundId);
+            if (v === undefined)
+                loi.push(`${nhan}: trỏ vòng BAFO ${b.bafoRoundId} KHÔNG có trong moNiemPhong.vongBafo (§15.4)`);
+            else {
+                if (b.nopLuc >= v.hanNop)
+                    loi.push(`${nhan}: nộp lúc ${b.nopLuc}, không trước hạn nộp ${v.hanNop} của vòng BAFO (§15.4)`);
+                if (v.dongLuc !== null && b.nopLuc > v.dongLuc)
+                    loi.push(`${nhan}: nộp lúc ${b.nopLuc}, SAU giờ vòng BAFO đóng ${v.dongLuc} (§15.4)`);
+            }
+        }
+        if (b.bienNhan === null) {
+            loi.push(`${nhan}: không có biên nhận (§15.6)`);
+            continue;
+        }
+        const truong = docVanBanBienNhan(b.bienNhan);
+        if (typeof truong === "string") {
+            loi.push(`${nhan}: biên nhận không đọc được — ${truong} (§15.6)`);
+            continue;
+        }
+        const so = [
+            ["rfq_id", bo.rfqId],
+            ["bid_id", b.bidId],
+            ["version", String(b.version)],
+            ["submitted_at", b.nopLuc],
+        ];
+        for (const [ten, gt] of so) {
+            if (truong[ten] !== gt)
+                loi.push(`${nhan}: biên nhận khai ${ten}=${truong[ten] ?? ""}, bộ mang ${gt} (§15.6)`);
+        }
+    }
+    for (const l of bo.luotCham) {
+        for (const h of l.hang) {
+            if (!daNop.has(h.bidVersionId))
+                loi.push(`lượt chấm ${l.evaluationId}: hàng ${h.bidVersionId} KHÔNG có trong moNiemPhong.baoGia (§15.6)`);
+        }
+    }
+    return { loi, soYeuCau: lop.yeuCau.length, soPheDuyet, soBaoGia: lop.baoGia.length };
+}
+return Object.freeze({ kiemMoNiemPhong });
+})();
+
+// ---- tools/bo-xuat-danh-gia/src/kiem.ts
+const __tp_m23 = (() => {
 const { DAC_TA } = __tp_m3; const { laTuChoi, tinhChiPhiHieuDung } = __tp_m4;
 const { khongTinhDuoc, tinhLai, xepHangLai } = __tp_m5;
 const { PHIEN_BAN_BUNDLE } = __tp_m1;
@@ -5571,6 +5858,7 @@ const { kiemQuanTri } = __tp_m15;
 const { kiemRuiRo } = __tp_m17;
 const { kiemGoiYMay } = __tp_m18;
 const { CHAM_DIEM_HAM_THUAN_THAT, kiemChamDiem } = __tp_m21;
+const { kiemMoNiemPhong } = __tp_m22;
 const SHA_DAC_TA_CU = {
     10: "97153b067f7ccde87d5bd85343350306c184fbdb8f9d5b9a711bd662571e20d4",
     11: "a31604b3c2635f3a0dfa09f88a76f13ba2e1b3b2c7a9e8b8ae937d01be64caa5",
@@ -5578,6 +5866,7 @@ const SHA_DAC_TA_CU = {
     13: "402b13a2fbaa19afb06029cbe3fb1baa0f045708d1dd6234de66b06dc5381d42",
     14: "42d210463fa742ea35adc3482a6d16abe6373d0da31c7854aac776c71beb276a",
     15: "19b60b44d48ddfb63fca080d6bd456621f60c7f607debbed1527b215d2b49e4c",
+    16: "b910ba13fc77d5fe7ebaf22ca8ce62806fdbbf845f1bc6731c1542171837b266",
 };
 const HAM_THUAN_THAT = (chinhSach, dauVao) => {
     const cs = [];
@@ -5711,6 +6000,7 @@ function kiemBo(bo, dacTaDiKem, hamThuan = HAM_THUAN_THAT, hamThuanBenchmark = H
     const ruiRo = kiemRuiRo(bo);
     const goiYMay = kiemGoiYMay(bo);
     const chamDiem = kiemChamDiem(bo, hamThuanChamDiem);
+    const moNiemPhong = kiemMoNiemPhong(bo);
     return {
         dat: loiBo.length === 0 &&
             soLech === 0 &&
@@ -5720,7 +6010,8 @@ function kiemBo(bo, dacTaDiKem, hamThuan = HAM_THUAN_THAT, hamThuanBenchmark = H
             quanTri.loi.length === 0 &&
             ruiRo.loi.length === 0 &&
             (goiYMay === null || goiYMay.loi.length === 0) &&
-            (chamDiem === null || chamDiem.loi.length === 0),
+            (chamDiem === null || chamDiem.loi.length === 0) &&
+            (moNiemPhong === null || moNiemPhong.loi.length === 0),
         soHang: hang.length,
         soDat,
         soLech,
@@ -5735,18 +6026,19 @@ function kiemBo(bo, dacTaDiKem, hamThuan = HAM_THUAN_THAT, hamThuanBenchmark = H
         ruiRo,
         goiYMay,
         chamDiem,
+        moNiemPhong,
     };
 }
 return Object.freeze({ SHA_DAC_TA_CU, HAM_THUAN_THAT, kiemBo });
 })();
 
 // ---- tools/bo-xuat-danh-gia/src/kiem-thu-muc.ts
-const __tp_m23 = (() => {
+const __tp_m24 = (() => {
 const { createHash } = __tp_node_crypto;
 const { readFile } = __tp_node_fs_promises;
 const { join } = __tp_node_path;
 const { TEP_DAC_TA, TEP_DU_LIEU, docBo } = __tp_m1;
-const { kiemBo } = __tp_m22;
+const { kiemBo } = __tp_m23;
 function bam(vanBan) {
     return createHash("sha256").update(Buffer.from(vanBan, "utf8")).digest("hex");
 }
@@ -5808,6 +6100,12 @@ async function kiemThuMuc(thuMuc, ra, loi) {
         ra(`cham-diem\tbao-gia=${String(kq.chamDiem.soBaoGia)}\thang-diem=${String(kq.chamDiem.soHangDiem)}` +
             `\tnguoi-cham=${String(kq.chamDiem.soNguoiCham)}\thang-da-so=${String(kq.chamDiem.soHangDaSo)}\tloi=${String(kq.chamDiem.loi.length)}\n`);
     }
+    if (kq.moNiemPhong !== null) {
+        for (const d of kq.moNiemPhong.loi)
+            ra(`LOI-MO-NIEM-PHONG\t${d}\n`);
+        ra(`mo-niem-phong\tyeu-cau=${String(kq.moNiemPhong.soYeuCau)}\tphe-duyet=${String(kq.moNiemPhong.soPheDuyet)}` +
+            `\tbao-gia=${String(kq.moNiemPhong.soBaoGia)}\tloi=${String(kq.moNiemPhong.loi.length)}\n`);
+    }
     ra(`${kq.dat ? "ok=true" : "ok=false"}` +
         `\thang=${String(kq.soHang)}\tdat=${String(kq.soDat)}\tlech=${String(kq.soLech)}` +
         `\tkhong-tai-lap-duoc=${String(kq.soKhongTaiLapDuoc)}\n`);
@@ -5817,7 +6115,7 @@ return Object.freeze({ kiemThuMuc });
 })();
 
 // ---- tools/bo-xuat-danh-gia/src/tham-so.ts
-const __tp_m24 = (() => {
+const __tp_m25 = (() => {
 function docCo(thamSo, can, tuyChon = []) {
     const duoc = [...can, ...tuyChon];
     const ra = new Map();
@@ -5845,13 +6143,13 @@ return Object.freeze({ docCo });
 })();
 
 // ---- tools/bo-xuat-danh-gia/src/mot-tep/kiem-bang-chung.ts
-const __tp_m25 = (() => {
+const __tp_m26 = (() => {
 const { readFile } = __tp_node_fs_promises;
 const { argv, exit, stderr, stdout } = __tp_node_process;
 const { TEP_DAC_TA, TEP_DU_LIEU } = __tp_m1;
 const { docChuKy, docKhoaDaDan, kiemBienNhanBangKhoa, tachTepBienNhan } = __tp_m2;
-const { kiemThuMuc } = __tp_m23;
-const { docCo } = __tp_m24;
+const { kiemThuMuc } = __tp_m24;
+const { docCo } = __tp_m25;
 const CACH_DUNG = `Cách dùng (node trần, không cần kho, không mạng):
   node kiem-bang-chung.mjs <thu-muc-bo>
   node kiem-bang-chung.mjs kiem --bo <thu-muc-bo>
