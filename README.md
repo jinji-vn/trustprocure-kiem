@@ -6,7 +6,7 @@ không phải tin máy chủ TrustProcure, vì bộ kiểm không nằm trên m�
 
 ## Tải và kiểm tệp
 
-Bản `v10` (2026-12-07) — đọc bộ bằng chứng **phiên bản 10 tới 17**. Phiên bản 17 mang lớp «Mở niêm phong» `moNiemPhong` (`DAC-TA.md` §15): mỗi
+Bản `v11` (2026-12-12) — đọc bộ bằng chứng **phiên bản 10 tới 18**. Phiên bản 18 là bộ của gói đã đính chính khi đang nhận báo giá; nó mang lớp «Đính chính» `dinhChinh` (`DAC-TA.md` §16): mọi phiên bản nội dung của gói, mọi đề xuất đính chính kèm người đề xuất, người ký và kết thúc; mỗi báo giá mang `phienBanNoiDung`. Bộ kiểm tính lại băm từng phiên bản và từng đề xuất, chuỗi phiên bản và hạn nộp, số chữ ký cần, mức trọng yếu, rồi tính lại báo giá nào lỗi thời. In thêm dòng `dinh-chinh`, hỏng thì `LOI-DINH-CHINH … (§16.N)`. Giới hạn ở `DAC-TA.md` §16.11: giờ là giờ máy chủ ghi; dấu phiên bản của báo giá chưa nằm trong biên nhận có ký nên người giữ bộ có thể hạ nó; bộ 17 dựng tay từ một gói đã đính chính chỉ bị bắt khi lần đính chính đổi yêu cầu (máy chủ không bao giờ xuất bộ 17 cho gói đã đính chính). Bộ 10–17 kiểm như v10. Phiên bản 17 mang lớp «Mở niêm phong» `moNiemPhong` (`DAC-TA.md` §15): mỗi
 lần mở giá có người xin, từng người duyệt và giờ; mỗi báo giá có giờ nộp và biên nhận. Bộ kiểm tính lại: người duyệt khác người xin, không ai
 duyệt hai lần, đủ số phê duyệt; giờ nộp ≤ giờ đóng gói ≤ giờ xin mở; biên nhận khớp phiên bản báo giá. In thêm dòng `mo-niem-phong`, hỏng thì
 `LOI-MO-NIEM-PHONG`. Giờ trong lớp là giờ máy chủ ghi, chưa được bên thứ ba chứng thực; lớp không nói hai người có bàn nhau hay không
@@ -17,20 +17,27 @@ của gói hai phong bì (chuỗi 1–1000 ký tự hay `null`; dữ liệu, kh�
 theo băm ghim. Phiên bản 14 mang lớp «Chấm điểm» (`DAC-TA.md` §14): bộ kiểm tính lại điểm từng tiêu chí, điểm chi phí, tổng điểm, hạng
 điểm; kiểm điểm kỹ thuật chốt TRƯỚC lần yêu cầu mở giá, đủ người chấm, người chấm không là người tạo gói, người mời hay người điều phối mở
 thầu. Lệnh `bien-nhan` đọc cả biên nhận `trustprocure-receipt-v2`. Phiên bản 13 mang tệp đính kèm niêm phong (`DAC-TA.md` §7); 12 mang
-điều khoản; 11 mang lớp «Gợi ý máy» (`DAC-TA.md` §13) và mục «Yêu cầu của gói» (`DAC-TA.md` §11.4). Đường dẫn ghim theo commit `725ce58`, không đổi được về sau:
+điều khoản; 11 mang lớp «Gợi ý máy» (`DAC-TA.md` §13) và mục «Yêu cầu của gói» (`DAC-TA.md` §11.4). Đường dẫn ghim theo commit `162456e`, không đổi được về sau:
 
 ```
-curl -LO https://raw.githubusercontent.com/jinji-vn/trustprocure-kiem/725ce58390ea041b51937130ee017a419975fe6b/kiem-bang-chung.mjs
+curl -LO https://raw.githubusercontent.com/jinji-vn/trustprocure-kiem/162456e353bee064f896029d4788dd2e93174283/kiem-bang-chung.mjs
 sha256sum kiem-bang-chung.mjs
 ```
 
 SHA-256 phải đúng bằng:
 
 ```
-ed17f27ab60ff73b964a3e5752722551d9d68039cb63870b2bf3102c582346fa
+07e29b152edc035ef6a39620cbb1de201cc0b8bbf1670acee88e837e6e7c6008
 ```
 
 (Windows PowerShell: `Get-FileHash kiem-bang-chung.mjs -Algorithm SHA256`.) Lệch một ký tự thì đừng chạy.
+
+Bản `v10` (2026-12-07, đọc bộ 10 tới 17; không đọc bộ 18) vẫn tải được theo commit cũ:
+
+```
+curl -LO https://raw.githubusercontent.com/jinji-vn/trustprocure-kiem/725ce58390ea041b51937130ee017a419975fe6b/kiem-bang-chung.mjs
+sha256sum kiem-bang-chung.mjs   # ed17f27ab60ff73b964a3e5752722551d9d68039cb63870b2bf3102c582346fa
+```
 
 Bản `v9` (2026-12-07, đọc bộ 10 tới 16; `bien-nhan` có `--tep`) vẫn tải được theo commit cũ:
 
@@ -118,7 +125,7 @@ Khoá công khai lấy tại `https://trustprocure.jinji.vn/.well-known/trustpro
 
 ## Nguồn
 
-Tệp này **sinh ra** từ kho TrustProcure (`tools/bo-xuat-danh-gia/phat-hanh/kiem-bang-chung.mjs`; bản `v10` từ commit `81e1a1a`, bản `v9` từ commit `aba448b`, bản `v8` từ commit `d3b0518`, bản `v7` từ commit `4ab7137`, bản `v6` từ commit `e3c80f2`, bản `v5` từ commit `55bc70c`, bản `v4` từ commit `9c4843f`, bản `v3` từ commit `a8e8554`, bản `v2` từ commit `018c764`, bản `v1` từ
+Tệp này **sinh ra** từ kho TrustProcure (`tools/bo-xuat-danh-gia/phat-hanh/kiem-bang-chung.mjs`; bản `v11` từ commit `cc56261`, bản `v10` từ commit `81e1a1a`, bản `v9` từ commit `aba448b`, bản `v8` từ commit `d3b0518`, bản `v7` từ commit `4ab7137`, bản `v6` từ commit `e3c80f2`, bản `v5` từ commit `55bc70c`, bản `v4` từ commit `9c4843f`, bản `v3` từ commit `a8e8554`, bản `v2` từ commit `018c764`, bản `v1` từ
 commit `8d4f69a`), không sửa tay. Mỗi bản phát hành ghim theo một commit của kho này; bản mới có commit và băm mới, ghi ở `SHA256SUMS` và ở
 hướng dẫn người mua.
 
@@ -136,6 +143,7 @@ hướng dẫn người mua.
 | v8 | 2026-12-05 | 10–16 (16 có ô `o` ở tham chiếu gợi ý máy, xác nhận cùng ô); biên nhận v1, v2 | `9dfabaa126901084f0d45805e5b9a9d092eca553` | `fed654e0110f0cf2dc77cb724c0e37202eb52f11425004a482758de158c986e8` |
 | v9 | 2026-12-07 | 10–16; biên nhận v1, v2, đọc tệp «Tải biên nhận» (`bien-nhan --tep`) | `f6093ae6ff7064dd213e0a1d24c1a1facf1126d4` | `af82b939792a6557a7ee543c027d017c0dde9a790b1f9f3055c71fa007588d91` |
 | v10 | 2026-12-07 | 10–17 (17 có lớp mở niêm phong: người xin, người duyệt, giờ nộp, biên nhận); biên nhận như v9 | `725ce58390ea041b51937130ee017a419975fe6b` | `ed17f27ab60ff73b964a3e5752722551d9d68039cb63870b2bf3102c582346fa` |
+| v11 | 2026-12-12 | 10–18 (18 có lớp đính chính: phiên bản nội dung, đề xuất, người ký, báo giá lỗi thời); biên nhận như v10 | `162456e353bee064f896029d4788dd2e93174283` | `07e29b152edc035ef6a39620cbb1de201cc0b8bbf1670acee88e837e6e7c6008` |
 
 ---
 
