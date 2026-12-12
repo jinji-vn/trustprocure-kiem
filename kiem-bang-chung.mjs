@@ -26,6 +26,8 @@
 //   tools/bo-xuat-danh-gia/src/doc-lap/cham-diem-lai.ts
 //   tools/bo-xuat-danh-gia/src/kiem-cham-diem.ts
 //   tools/bo-xuat-danh-gia/src/kiem-mo-niem-phong.ts
+//   tools/bo-xuat-danh-gia/src/doc-lap/dinh-chinh-lai.ts
+//   tools/bo-xuat-danh-gia/src/kiem-dinh-chinh.ts
 //   tools/bo-xuat-danh-gia/src/kiem.ts
 //   tools/bo-xuat-danh-gia/src/kiem-thu-muc.ts
 //   tools/bo-xuat-danh-gia/src/tham-so.ts
@@ -39,8 +41,8 @@ import * as __tp_node_process from "node:process";
 // ---- tools/bo-xuat-danh-gia/src/bo.ts
 const __tp_m1 = (() => {
 const DANG_BUNDLE = "trustprocure/bo-bang-chung-danh-gia";
-const PHIEN_BAN_BUNDLE = 17;
-const PHIEN_BAN_DOC_DUOC = [10, 11, 12, 13, 14, 15, 16, PHIEN_BAN_BUNDLE];
+const PHIEN_BAN_BUNDLE = 18;
+const PHIEN_BAN_DOC_DUOC = [10, 11, 12, 13, 14, 15, 16, 17, PHIEN_BAN_BUNDLE];
 const TEP_DU_LIEU = "bo-bang-chung.json";
 const TEP_DAC_TA = "DAC-TA.md";
 class BoHongError extends Error {
@@ -978,7 +980,7 @@ function docNguoiMoNiemPhong(gt, duong) {
     const o = doiTuong(gt, duong);
     return { userId: chuoi(o, "userId", duong), hoTen: chuoiHayNull(o, "hoTen", duong) };
 }
-function docLopMoNiemPhong(gt, duong) {
+function docLopMoNiemPhong(gt, duong, phienBan) {
     const o = doiTuong(gt, duong);
     const g = doiTuong(o["goi"], `${duong}.goi`);
     return {
@@ -1043,6 +1045,118 @@ function docLopMoNiemPhong(gt, duong) {
                 nopLuc: moc6(k, "nopLuc", p),
                 bienNhan: chuoiHayNull(k, "bienNhan", p),
                 chuKy: chuoiHayNull(k, "chuKy", p),
+                phienBanNoiDung: docDauPhienBan(k, p, phienBan),
+            };
+        }),
+    };
+}
+function docDauPhienBan(k, p, phienBan) {
+    if (phienBan < 18) {
+        if (k["phienBanNoiDung"] !== undefined && k["phienBanNoiDung"] !== null) {
+            throw new BoHongError(`${p}.phienBanNoiDung`, `bộ phiên bản ${String(phienBan)} không mang dấu phiên bản nội dung`);
+        }
+        return null;
+    }
+    return soNguyen(k, "phienBanNoiDung", p);
+}
+const KHUON_SO_LUONG = /^(?=.{1,64}$)-?\d+(?:\.\d+)?$/u;
+function docNoiDungDinhChinh(gt, duong) {
+    const o = doiTuong(gt, duong);
+    let yeuCauChung = null;
+    if (o["yeuCauChung"] !== null) {
+        const c = doiTuong(o["yeuCauChung"], `${duong}.yeuCauChung`);
+        yeuCauChung = {};
+        for (const k of Object.keys(c)) {
+            if (k === "__proto__")
+                throw new BoHongError(`${duong}.yeuCauChung.${k}`, "khoá không được phép");
+            yeuCauChung[k] = chuoi(c, k, `${duong}.yeuCauChung`);
+        }
+    }
+    return {
+        dong: mang(o, "dong", duong).map((x, i) => {
+            const p = `${duong}.dong[${String(i)}]`;
+            const k = doiTuong(x, p);
+            const soLuong = chuoi(k, "soLuong", p);
+            if (!KHUON_SO_LUONG.test(soLuong))
+                throw new BoHongError(`${p}.soLuong`, "cần một chuỗi thập phân");
+            return {
+                lineNo: soNguyen(k, "lineNo", p),
+                moTa: chuoi(k, "moTa", p),
+                soLuong,
+                donVi: chuoi(k, "donVi", p),
+                yeuCau: chuoiHayNull(k, "yeuCau", p),
+                maThamChieu: chuoiHayNull(k, "maThamChieu", p),
+            };
+        }),
+        yeuCauChung,
+        soNgayGiao: soNguyenHayNull(o, "soNgayGiao", duong),
+    };
+}
+const MUC_DO_DINH_CHINH = ["TRONG_YEU", "KHONG_TRONG_YEU"];
+const KET_QUA_DINH_CHINH = ["AP_DUNG", "TU_CHOI", "RUT", "HET_HAN"];
+function motGiaTriTrong(o, ten, duong, tap) {
+    const gt = chuoi(o, ten, duong);
+    if (!tap.includes(gt))
+        throw new BoHongError(`${duong}.${ten}`, `cần một trong ${tap.join(", ")}`);
+    return gt;
+}
+function docLopDinhChinh(gt, duong) {
+    const o = doiTuong(gt, duong);
+    return {
+        nguonThoiGian: chuoi(o, "nguonThoiGian", duong),
+        phienBan: mang(o, "phienBan", duong).map((x, i) => {
+            const p = `${duong}.phienBan[${String(i)}]`;
+            const k = doiTuong(x, p);
+            return {
+                so: soNguyen(k, "so", p),
+                noiDung: docNoiDungDinhChinh(k["noiDung"], `${p}.noiDung`),
+                bamNoiDung: bam(k, "bamNoiDung", p),
+                bamYeuCau: bam(k, "bamYeuCau", p),
+                han: moc6(k, "han", p),
+                apDungLuc: moc6HayNull(k, "apDungLuc", p),
+                dinhChinhId: chuoiHayNull(k, "dinhChinhId", p),
+            };
+        }),
+        deXuat: mang(o, "deXuat", duong).map((x, i) => {
+            const p = `${duong}.deXuat[${String(i)}]`;
+            const k = doiTuong(x, p);
+            let ketThuc = null;
+            if (k["ketThuc"] !== null) {
+                const q = `${p}.ketThuc`;
+                const t = doiTuong(k["ketThuc"], q);
+                const ketQua = motGiaTriTrong(t, "ketQua", q, KET_QUA_DINH_CHINH);
+                ketThuc = {
+                    ketQua,
+                    luc: moc6(t, "luc", q),
+                    hanTruoc: moc6HayNull(t, "hanTruoc", q),
+                    hanSau: moc6HayNull(t, "hanSau", q),
+                    phienBanSau: soNguyenHayNull(t, "phienBanSau", q),
+                };
+                for (const ten of ["hanTruoc", "hanSau", "phienBanSau"]) {
+                    if ((ketThuc[ten] === null) === (ketQua === "AP_DUNG")) {
+                        throw new BoHongError(`${q}.${ten}`, ketQua === "AP_DUNG" ? "AP_DUNG phải mang trường này" : `${ketQua} không mang trường này`);
+                    }
+                }
+            }
+            return {
+                id: chuoi(k, "id", p),
+                phienBanGoc: soNguyen(k, "phienBanGoc", p),
+                mucDo: motGiaTriTrong(k, "mucDo", p, MUC_DO_DINH_CHINH),
+                noiDungDeXuat: docNoiDungDinhChinh(k["noiDungDeXuat"], `${p}.noiDungDeXuat`),
+                bamNoiDungDeXuat: bam(k, "bamNoiDungDeXuat", p),
+                ghiChuCongKhai: chuoi(k, "ghiChuCongKhai", p),
+                giaTriUocLuong: chuoiHayNull(k, "giaTriUocLuong", p),
+                hanMoi: moc6(k, "hanMoi", p),
+                deXuatLuc: moc6(k, "deXuatLuc", p),
+                bamDeXuat: bam(k, "bamDeXuat", p),
+                soChuKyCan: soNguyen(k, "soChuKyCan", p),
+                nguoiDeXuat: docNguoiMoNiemPhong(k["nguoiDeXuat"], `${p}.nguoiDeXuat`),
+                chuKy: mang(k, "chuKy", p).map((y, j) => {
+                    const q = `${p}.chuKy[${String(j)}]`;
+                    const h = doiTuong(y, q);
+                    return { nguoi: docNguoiMoNiemPhong(h["nguoi"], `${q}.nguoi`), kyLuc: moc6(h, "kyLuc", q), bamDeXuatLucKy: bam(h, "bamDeXuatLucKy", q) };
+                }),
+                ketThuc,
             };
         }),
     };
@@ -1072,6 +1186,9 @@ function docBo(raw) {
     if (phienBan < 17 && o["moNiemPhong"] !== undefined && o["moNiemPhong"] !== null) {
         throw new BoHongError("$.moNiemPhong", `bộ phiên bản ${String(phienBan)} không mang lớp mở niêm phong`);
     }
+    if (phienBan < 18 && o["dinhChinh"] !== undefined && o["dinhChinh"] !== null) {
+        throw new BoHongError("$.dinhChinh", `bộ phiên bản ${String(phienBan)} không mang lớp đính chính`);
+    }
     return {
         dang,
         phienBan,
@@ -1089,7 +1206,8 @@ function docBo(raw) {
         goiYMay: phienBan === 10 ? null : docGoiYMay(o["goiYMay"], "$.goiYMay", phienBan),
         yeuCau: phienBan === 10 ? null : docLopYeuCauBo(o["yeuCau"], "$.yeuCau"),
         chamDiem: phienBan < 14 ? null : docLopChamDiem(o["chamDiem"], "$.chamDiem"),
-        moNiemPhong: phienBan < 17 ? null : docLopMoNiemPhong(o["moNiemPhong"], "$.moNiemPhong"),
+        moNiemPhong: phienBan < 17 ? null : docLopMoNiemPhong(o["moNiemPhong"], "$.moNiemPhong", phienBan),
+        dinhChinh: phienBan < 18 ? null : docLopDinhChinh(o["dinhChinh"], "$.dinhChinh"),
     };
 }
 return Object.freeze({ DANG_BUNDLE, PHIEN_BAN_BUNDLE, PHIEN_BAN_DOC_DUOC, TEP_DU_LIEU, TEP_DAC_TA, BoHongError, docBo });
@@ -2258,8 +2376,142 @@ ai làm gì, lúc nào, vì sao; \`hoTen\` là họ tên trong hồ sơ người
 * **Hai người bàn nhau.** Lớp này cho thấy người duyệt là một tài khoản KHÁC người xin. Nó không cho thấy hai người ấy độc lập với nhau, không
   bàn trước, hay không cùng nghe một người thứ ba.
 * **Trước giờ mở.** Lớp này không nói gì về việc có ai đọc được báo giá trước lúc giải mã bằng đường ngoài hệ thống.
+
+## 16. Lớp đính chính — phiên bản nội dung, đề xuất, chữ ký, và bản nộp lỗi thời (bundle phiên bản 18)
+
+\`dinhChinh\` trả lời ba câu về một gói đã sửa nội dung sau khi mở: gói đã có những phiên bản nội dung nào, ai đề xuất và ai ký từng lần sửa,
+và báo giá nào nộp trên nội dung cũ. Trường này có mặt khi và chỉ khi gói đã áp dụng ít nhất một đính chính, và bộ của gói ấy luôn mang
+phiên bản 18. Gói chưa áp dụng đính chính nào xuất bộ phiên bản 17: không mang trường này, và văn bản đặc tả đi kèm là văn bản này cắt
+trước mục 16. Mọi mốc là ISO 8601 UTC đủ sáu chữ số lẻ: so chuỗi là so thời gian. Băm là SHA-256 của byte UTF-8, viết hex chữ thường;
+\`H(s)\` là băm của chuỗi \`s\`.
+
+### 16.1 Đầu vào
+
+* \`dinhChinh.phienBan\` — mọi phiên bản nội dung của gói, theo \`so\` tăng dần: \`{ so, noiDung, bamNoiDung, bamYeuCau, han, apDungLuc,
+  dinhChinhId }\`. \`noiDung\` là ảnh chụp nội dung lúc phiên bản ra đời: \`{ dong, yeuCauChung, soNgayGiao }\`, mỗi phần tử \`dong\` là
+  \`{ lineNo, moTa, soLuong, donVi, yeuCau, maThamChieu }\`; \`soLuong\` là chuỗi thập phân; \`yeuCau\`, \`maThamChieu\`, \`yeuCauChung\`,
+  \`soNgayGiao\` có thể là \`null\`. \`han\` là hạn nộp lúc chụp. Phiên bản 1 là nội dung ngay trước lần áp dụng đầu: \`apDungLuc\` và
+  \`dinhChinhId\` là \`null\`. Phiên bản \`k ≥ 2\`: \`dinhChinhId\` là đề xuất đã tạo ra nó, \`apDungLuc\` là lúc kết thúc \`AP_DUNG\` của đề
+  xuất ấy.
+* \`dinhChinh.deXuat\` — MỌI đề xuất đính chính của gói, kể cả bị từ chối, rút, hết hạn, theo \`deXuatLuc\` tăng dần: \`{ id, phienBanGoc,
+  mucDo, noiDungDeXuat, bamNoiDungDeXuat, ghiChuCongKhai, giaTriUocLuong, hanMoi, deXuatLuc, bamDeXuat, soChuKyCan, nguoiDeXuat, chuKy,
+  ketThuc }\`. \`noiDungDeXuat\` cùng hình dạng \`noiDung\` — trọn nội dung đề xuất, không phải phần sửa. \`mucDo\` là \`TRONG_YEU\` hay
+  \`KHONG_TRONG_YEU\`. \`giaTriUocLuong\` là chuỗi thập phân hai chữ số lẻ, hay \`null\`. \`nguoiDeXuat\` và \`chuKy[].nguoi\` là \`{ userId,
+  hoTen }\`; \`chuKy[]\` là \`{ nguoi, kyLuc, bamDeXuatLucKy }\`. \`ketThuc\` là \`{ ketQua, luc, hanTruoc, hanSau, phienBanSau }\`, hay \`null\`
+  khi đề xuất còn chờ duyệt lúc xuất; \`ketQua\` là \`AP_DUNG\`, \`TU_CHOI\`, \`RUT\` hay \`HET_HAN\`; \`hanTruoc\`, \`hanSau\`, \`phienBanSau\`
+  khác \`null\` chỉ ở \`AP_DUNG\`.
+* \`moNiemPhong.baoGia[].phienBanNoiDung\` — phiên bản nội dung của gói mà cơ sở dữ liệu đóng dấu lên phiên bản báo giá lúc ghi (báo giá ghi
+  trước khi hệ thống đóng dấu đọc là 1). Chỉ bộ phiên bản 18 có trường này.
+
+### 16.2 Băm từng phiên bản
+
+Với mỗi phiên bản: \`bamNoiDung\` = \`N(noiDung)\`, và \`bamYeuCau\` = \`B_yc\` của §11.4 tính từ \`noiDung\` — \`noiDung.yeuCauChung\` thay cho
+\`yeuCau.chung\`, \`noiDung.dong\` (\`lineNo\`, \`yeuCau\`) thay cho \`yeuCau.dong\`.
+
+\`N(x)\` = \`H("DINH_CHINH_ND|1|" + D + "|" + C + "|" + S)\`, trong đó:
+- \`D\` — mỗi phần tử của \`x.dong\`, xếp theo \`lineNo\` tăng dần (so như số): \`lineNo\` viết thập phân + \`:\` + \`H(moTa)\` + \`:\` +
+  \`soLuong\` viết với đúng bốn chữ số lẻ (làm tròn nửa xa số không) + \`:\` + \`H(donVi)\` + \`:\` + \`H(yeuCau)\` (\`yeuCau\` là \`null\` thì \`H\`
+  của chuỗi rỗng); nối bằng \`;\`;
+- \`C\` — mỗi khoá \`k\` của \`x.yeuCauChung\` (rỗng khi \`null\`), xếp theo thứ tự byte UTF-8 của khoá: \`k\` + \`:\` + \`H\` của giá trị; nối
+  bằng \`;\`;
+- \`S\` — \`soNgayGiao\` viết thập phân, rỗng khi \`null\`.
+\`maThamChieu\` không vào \`N\`.
+
+### 16.3 Chuỗi phiên bản
+
+Có ít nhất hai phiên bản (\`n ≥ 2\`), và \`so\` của chúng là \`1, 2, …, n\` liên tiếp. Phiên bản 1 có \`apDungLuc\` và \`dinhChinhId\` là \`null\`.
+Với mỗi \`k\` từ 2 tới \`n\`: có đúng một đề xuất có \`ketThuc.ketQua = "AP_DUNG"\` và \`ketThuc.phienBanSau = k\`; đề xuất ấy có \`phienBanGoc = k − 1\`,
+\`N(noiDungDeXuat)\` bằng \`bamNoiDung\` của phiên bản \`k\`, \`id\` bằng \`dinhChinhId\` của phiên bản \`k\`, và \`ketThuc.luc\` bằng \`apDungLuc\`
+của phiên bản \`k\`. Không đề xuất \`AP_DUNG\` nào có \`phienBanSau\` ngoài \`2, …, n\`. Phiên bản \`n\` là nội dung hiện hành: \`B_yc\` tính từ mục \`yeuCau\` cấp cao nhất (§11.4) bằng \`bamYeuCau\` của phiên bản \`n\`.
+
+### 16.4 Đề xuất và chữ ký
+
+Các \`id\` trong \`deXuat\` khác nhau từng đôi, và \`deXuat\` xếp theo \`deXuatLuc\` không giảm. Với mỗi đề xuất:
+
+1. \`N(noiDungDeXuat)\` = \`bamNoiDungDeXuat\`;
+2. \`bamDeXuat\` = \`H("DINH_CHINH|1|" + rfqId + "|" + phienBanGoc + "|" + bamNoiDungDeXuat + "|" + E(hanMoi) + "|" + mucDo + "|" +
+   H(ghiChuCongKhai) + "|" + G + "|" + E(deXuatLuc))\`, trong đó \`rfqId\` là của bộ, \`phienBanGoc\` viết thập phân, \`G\` là
+   \`giaTriUocLuong\` (rỗng khi \`null\`), và \`E(t)\` là số giây nguyên từ 1970-01-01T00:00:00Z tới mốc \`t\`, viết thập phân, một dấu chấm, rồi
+   đúng sáu chữ số micro giây của \`t\`;
+3. mỗi phần tử \`chuKy\`: \`bamDeXuatLucKy\` = \`bamDeXuat\`; \`nguoi.userId\` khác \`quanTri.goi.nguoiTao\` và khác \`nguoiDeXuat.userId\`;
+   \`deXuatLuc ≤ kyLuc ≤ deXuatLuc + 24 giờ\`;
+4. các \`nguoi.userId\` trong \`chuKy\` khác nhau từng đôi;
+5. \`soChuKyCan\` là 1 hay 2, và là 2 khi \`quanTri.goi.requiresDualApproval\` là \`true\`, hay khi \`giaTriUocLuong\` là \`null\` mà
+   \`noiDungDeXuat.dong\` có một dòng không trùng dòng nào của \`noiDung\` phiên bản \`phienBanGoc\` về cả \`lineNo\` lẫn \`soLuong\` (so như số) —
+   đổi số lượng hay thêm dòng;
+6. \`ketThuc.ketQua = "AP_DUNG"\` ⇒ số phần tử \`chuKy\` ≥ \`soChuKyCan\`, và \`kyLuc\` của mọi chữ ký ≤ \`ketThuc.luc\` ≤ \`deXuatLuc + 24 giờ\` —
+   lần áp dụng đến sau mọi chữ ký và trong 24 giờ từ lúc lập;
+7. \`mucDo = "TRONG_YEU"\` khi \`noiDungDeXuat\` so với \`noiDung\` phiên bản \`phienBanGoc\` đổi số lượng hay thêm dòng (như 5), đổi
+   \`donVi\` của một dòng cùng \`lineNo\`, hay đổi \`soNgayGiao\`.
+
+### 16.5 Hạn không lùi
+
+Với mỗi đề xuất có \`ketThuc.ketQua = "AP_DUNG"\` và \`phienBanSau = k\`: \`hanSau ≥ hanTruoc\`; \`hanSau\` bằng \`han\` của phiên bản \`k\`; và
+\`hanTruoc\` ≥ \`han\` của phiên bản \`k − 1\`, bằng nhau khi \`k = 2\` (phiên bản 1 chụp trong chính giao dịch áp dụng đầu; giữa hai lần áp dụng,
+gia hạn thường chỉ dời hạn về sau). Cùng lẽ ấy, \`moNiemPhong.goi.hanNop\` khác \`null\` và ≥ \`han\` của phiên bản \`n\`.
+
+### 16.6 Chữ ký mở gói đếm trên phiên bản 1
+
+Bộ phiên bản 18: luật §11.4 tính \`B_yc\` từ \`noiDung\` của phiên bản 1 (như 16.2), không từ mục \`yeuCau\` cấp cao nhất — người duyệt ký mở
+gói trên nội dung trước mọi đính chính. Mọi vế khác của §11.4 không đổi.
+
+### 16.7 Dấu phiên bản và bản nộp lỗi thời
+
+Với mỗi phần tử \`moNiemPhong.baoGia\`: \`phienBanNoiDung\` ≥ \`so\` lớn nhất trong các phiên bản có \`apDungLuc ≤ nopLuc\` (không phiên bản
+nào ⇒ \`phienBanNoiDung\` ≥ 1), và \`phienBanNoiDung\` ≤ số phần tử của \`dinhChinh.phienBan\`. Giờ chỉ cho cận dưới, vì bản nộp chờ
+khoá gói trong lúc một lần áp dụng chạy mang đúng dấu mới dù \`nopLuc\` trước \`apDungLuc\` (16.10). Phiên bản báo giá ấy LỖI THỜI khi có một đề xuất \`mucDo = "TRONG_YEU"\`, \`ketThuc.ketQua = "AP_DUNG"\` và
+\`ketThuc.phienBanSau > phienBanNoiDung\`. Đính chính \`KHONG_TRONG_YEU\` không làm bản nộp nào lỗi thời. Bộ không mang cờ lỗi thời: bộ kiểm
+tự tính nó từ \`dinhChinh\` và \`phienBanNoiDung\`.
+
+### 16.8 Xếp hạng không có bản lỗi thời
+
+Với mỗi hàng của \`luotCham[].hang\`: phiên bản báo giá của hàng (\`bidVersionId\`) lỗi thời (16.7) ⇒ \`maThieu\` chứa \`NOP_TRUOC_DINH_CHINH\` và
+\`rank\` là \`null\`; không lỗi thời ⇒ \`maThieu\` không chứa mã ấy.
+
+### 16.9 Không đạt khi
+
+Bất kỳ điều nào của 16.2–16.8 không thoả; bộ phiên bản 18 thiếu \`dinhChinh\` hay một phần tử \`baoGia\` thiếu \`phienBanNoiDung\`; bộ phiên
+bản dưới 18 mang một trong hai trường ấy.
+
+### 16.10 Khai — cơ sở dữ liệu đã cưỡng chế, phần này KHÔNG tính lại
+
+Hạn sau đính chính không dưới hai ngày làm việc tính từ lúc áp dụng (lịch ngày làm việc không nằm trong bộ). Đề xuất đổi số lượng, đơn
+vị, số ngày giao hay thêm dòng phải khai \`TRONG_YEU\` (16.4 tính lại). Đề xuất, chữ ký và áp dụng chỉ qua khi gói đang nhận báo giá, trước hạn nộp, trong 24
+giờ từ lúc lập đề xuất và trên phiên bản hiện hành (16.4 tính lại vế 24 giờ của chữ ký). Người đã khai có xung đột lợi ích với một nhà cung
+cấp của gói không ký được. \`soChuKyCan\` theo cờ hai chữ ký của gói, giá trị ước lượng và ngưỡng của chính sách; mỗi gói áp dụng nhiều nhất
+ba đính chính; mỗi chữ ký từ một phiên đăng nhập riêng. Dấu \`phienBanNoiDung\` do cơ sở dữ liệu đặt lúc ghi bản nộp, dưới khoá của gói
+(bất biến K21, trigger \`bid_xet_phien_ban_noi_dung\`); \`nopLuc\` là giờ BẮT ĐẦU giao dịch nộp, nên một bản nộp chờ khoá gói trong lúc một lần
+áp dụng chạy mang dấu mới một cách đúng đắn dù \`nopLuc\` < \`apDungLuc\` — vì vậy 16.7 chỉ kiểm cận dưới. \`ghiChuCongKhai\`, \`maThamChieu\` và mọi \`hoTen\` là
+**dữ liệu** để người đọc thấy ai sửa gì, lúc nào, vì sao; \`hoTen\` là họ tên trong hồ sơ người dùng LÚC XUẤT, không phải lúc ký.
+
+### 16.11 Thứ lớp này KHÔNG chứng minh
+
+* **Giờ.** Như 15.9: mọi mốc là đồng hồ của máy chủ cơ sở dữ liệu, chưa được một bên thứ ba chứng thực.
+* **Sổ có bị sửa hay không.** Như 15.9: lớp này là ảnh chụp các hàng cơ sở dữ liệu lúc xuất; phép kiểm nói chúng nhất quán với nhau, không
+  nói chúng chưa từng bị người có quyền trên máy chủ đổi.
+* **Phiên bản 1 là đúng thứ đã mở.** Chữ ký mở gói nối phiên bản 1 với lần mở qua \`B_yc\` (16.6) — chỉ phần yêu cầu. Mô tả, số lượng, đơn vị
+  và số ngày giao của phiên bản 1 không được bộ kiểm nối với chữ ký mở gói.
+* **Dấu phiên bản không bị nâng.** 16.7 chỉ kiểm cận dưới theo giờ và trần \`n\`: một bản nộp lỗi thời mà dấu bị sửa lên tới \`n\` sẽ được tính là
+  không lỗi thời và được xếp hạng, mà bộ kiểm không thấy. Điều ngăn việc ấy là dấu do cơ sở dữ liệu đặt dưới khoá gói lúc ghi (K21, 16.10),
+  không phải bộ kiểm.
+* **Dấu bản nộp ghi sau một lần áp dụng có thể bị hạ.** Ai giữ bộ cũng hạ được dấu của một bản nộp ghi SAU lần áp dụng thật về phiên bản
+  cũ, rồi dời \`deXuatLuc\`, \`kyLuc\`, \`ketThuc.luc\` và \`apDungLuc\` tới ngay sau \`nopLuc\` của nó và tính lại \`bamDeXuat\`, \`bamDeXuatLucKy\`:
+  bản nộp ấy thành lỗi thời, mất hạng, mà bộ kiểm không thấy — không giới hạn trong 24 giờ. Vì \`bamDeXuat\` là công thức công khai không khoá,
+  tính lại được từ chính bộ; \`chuKy[]\` là bản chép băm, không phải chữ ký số; \`bamDeXuat\` không neo vào đâu ngoài bộ; và biên nhận đã ký
+  của bản nộp không mang \`phienBanNoiDung\`. Điều ngăn việc ấy là dấu do cơ sở dữ liệu đặt dưới khoá gói lúc ghi (K21, 16.10); đóng hẳn cần
+  đưa dấu vào biên nhận đã ký (hàng 1247).
+* **Số chữ ký cần đúng ngưỡng giá trị.** 16.4 ⑸ chỉ buộc \`soChuKyCan = 2\` theo cờ hai chữ ký của gói, và khi không có giá trị ước lượng mà
+  đổi số lượng hay thêm dòng; ngưỡng của chính sách tại lúc lập đề
+  xuất không nằm trong lớp này, nên đề xuất có \`soChuKyCan = 1\` khi giá trị ước lượng chạm ngưỡng không bị bộ kiểm bắt.
+* **Bộ 17 hạ từ gói đã đính chính.** Bộ 17 dựng tay từ bộ 18 của một gói đã đính chính (bỏ \`dinhChinh\` và \`phienBanNoiDung\`, đặt \`phienBan\` 17, kèm văn bản 17) chỉ bị bộ kiểm chặn khi
+  đính chính đổi thứ \`B_yc\` phủ: yêu cầu của một dòng, hay yêu cầu chung. Khi ấy chữ ký mở gói ký trên \`B_yc\` cũ còn bộ 17 tính \`B_yc\` từ nội
+  dung hiện hành, nên không chữ ký nào khớp (11.4). Đính chính chỉ đổi mô tả, số lượng, thêm dòng không yêu cầu hay số ngày giao không đổi \`B_yc\`:
+  bộ 17 dựng từ gói ấy qua được bộ kiểm bản 10 và bản 11 (đo trên cơ sở dữ liệu thật, hàng 1202). Điều ngăn việc ấy là máy chủ không bao giờ xuất
+  bộ 17 cho gói đã đính chính (bộ của gói ấy luôn là 18), không phải bộ kiểm.
+* **Nhà cung cấp đã đọc nội dung nào.** \`phienBanNoiDung\` là dấu phiên bản lúc ghi, không phải trang nhà cung cấp đã đọc trước khi nộp.
 `;
-return Object.freeze({ DAC_TA_PHIEN_BAN, DAC_TA });
+const DAC_TA_17 = DAC_TA.slice(0, DAC_TA.indexOf("\n## 16. "));
+return Object.freeze({ DAC_TA_PHIEN_BAN, DAC_TA, DAC_TA_17 });
 })();
 
 // ---- packages/danh-gia/src/chi-phi-hieu-dung.ts
@@ -4075,7 +4327,8 @@ const bangNhau = (a, b) => {
 };
 function kiemQuanTri(bo) {
     const qt = bo.quanTri;
-    const lai = tinhLaiQuanTri(qt, bo.yeuCau);
+    const v1 = bo.dinhChinh?.phienBan.find((v) => v.so === 1);
+    const lai = tinhLaiQuanTri(qt, v1 === undefined ? bo.yeuCau : { chung: v1.noiDung.yeuCauChung, dong: v1.noiDung.dong });
     const loi = [...lai.loi];
     if (qt.cheDo !== lai.cheDo) {
         loi.push(`HAI LỚP BẤT ĐỒNG: chế độ của cơ sở dữ liệu là ${qt.cheDo}, lớp độc lập suy ra ${lai.cheDo} (§11.2)`);
@@ -5847,8 +6100,228 @@ function kiemMoNiemPhong(bo) {
 return Object.freeze({ kiemMoNiemPhong });
 })();
 
-// ---- tools/bo-xuat-danh-gia/src/kiem.ts
+// ---- tools/bo-xuat-danh-gia/src/doc-lap/dinh-chinh-lai.ts
 const __tp_m23 = (() => {
+const { createHash } = __tp_node_crypto;
+const { bamYeuCauLai } = __tp_m14;
+const sha256 = (s) => createHash("sha256").update(Buffer.from(s, "utf8")).digest("hex");
+function soLuong4(s) {
+    const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(s);
+    if (m === null)
+        throw new Error(`soLuong không phải số thập phân: ${s}`);
+    const [, dau = "", nguyen = "0", le = ""] = m;
+    let v = BigInt(nguyen + le.slice(0, 4).padEnd(4, "0"));
+    if (le.length > 4 && le.charCodeAt(4) >= 53)
+        v += 1n;
+    const t = v.toString().padStart(5, "0");
+    return `${v === 0n ? "" : dau}${t.slice(0, -4)}.${t.slice(-4)}`;
+}
+function bamNoiDungDinhChinhLai(nd) {
+    const dong = nd.dong
+        .map((d) => ({ so: d.lineNo, s: `${String(d.lineNo)}:${sha256(d.moTa)}:${soLuong4(d.soLuong)}:${sha256(d.donVi)}:${sha256(d.yeuCau ?? "")}` }))
+        .sort((a, b) => a.so - b.so || (a.s < b.s ? -1 : a.s > b.s ? 1 : 0))
+        .map((x) => x.s)
+        .join(";");
+    const chung = nd.yeuCauChung === null
+        ? ""
+        : Object.keys(nd.yeuCauChung)
+            .sort((a, b) => Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8")))
+            .map((k) => `${k}:${sha256(nd.yeuCauChung[k])}`)
+            .join(";");
+    return sha256(`DINH_CHINH_ND|1|${dong}|${chung}|${nd.soNgayGiao === null ? "" : String(nd.soNgayGiao)}`);
+}
+function epochChu(iso) {
+    const m = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})\.(\d{6})Z$/.exec(iso);
+    if (m === null)
+        throw new Error(`mốc không phải ISO UTC sáu số lẻ: ${iso}`);
+    return `${String(Date.parse(`${m[1]}Z`) / 1000)}.${m[2]}`;
+}
+function bamDeXuatLai(dx) {
+    return sha256(`DINH_CHINH|1|${dx.rfqId}|${String(dx.phienBanGoc)}|${dx.bamNoiDungDeXuat}|${epochChu(dx.hanMoi)}|${dx.mucDo}|${sha256(dx.ghiChuCongKhai)}|${dx.giaTriUocLuong ?? ""}|${epochChu(dx.deXuatLuc)}`);
+}
+function bamYeuCauTuNoiDung(nd) {
+    return bamYeuCauLai({ chung: nd.yeuCauChung, dong: nd.dong });
+}
+return Object.freeze({ bamNoiDungDinhChinhLai, epochChu, bamDeXuatLai, bamYeuCauTuNoiDung });
+})();
+
+// ---- tools/bo-xuat-danh-gia/src/kiem-dinh-chinh.ts
+const __tp_m24 = (() => {
+const { bamDeXuatLai, bamNoiDungDinhChinhLai, bamYeuCauTuNoiDung } = __tp_m23;
+const { bamYeuCauLai, soSanhGiaTri } = __tp_m14;
+const { docThapPhan } = __tp_m5;
+const MA_NOP_TRUOC_DINH_CHINH = "NOP_TRUOC_DINH_CHINH";
+function cong24Gio(iso) {
+    return `${new Date(Date.parse(`${iso.slice(0, 19)}Z`) + 86_400_000).toISOString().slice(0, 19)}${iso.slice(19)}`;
+}
+function bangSo(a, b) {
+    const x = docThapPhan(a);
+    const y = docThapPhan(b);
+    return x !== null && y !== null && soSanhGiaTri(x, y) === 0;
+}
+function kiemDinhChinh(bo) {
+    const lop = bo.dinhChinh;
+    if (lop === null)
+        return null;
+    const loi = [];
+    const n = lop.phienBan.length;
+    const apDung = lop.deXuat.filter((d) => d.ketThuc?.ketQua === "AP_DUNG");
+    for (const v of lop.phienBan) {
+        const nd = bamNoiDungDinhChinhLai(v.noiDung);
+        if (nd !== v.bamNoiDung)
+            loi.push(`phiên bản ${String(v.so)}: bamNoiDung đã lưu ${v.bamNoiDung}, tính lại từ noiDung ra ${nd} (§16.2)`);
+        const yc = bamYeuCauTuNoiDung(v.noiDung);
+        if (yc !== v.bamYeuCau)
+            loi.push(`phiên bản ${String(v.so)}: bamYeuCau đã lưu ${v.bamYeuCau}, tính lại từ noiDung ra ${yc} (§16.2)`);
+    }
+    if (n < 2)
+        loi.push(`dinhChinh.phienBan có ${String(n)} phiên bản, bộ 18 cần ít nhất 2 (§16.3)`);
+    lop.phienBan.forEach((v, i) => {
+        if (v.so !== i + 1)
+            loi.push(`phiên bản thứ ${String(i + 1)} mang so=${String(v.so)}, cần ${String(i + 1)} (§16.3)`);
+    });
+    const v1 = lop.phienBan[0];
+    if (v1 !== undefined && (v1.apDungLuc !== null || v1.dinhChinhId !== null)) {
+        loi.push(`phiên bản 1 mang apDungLuc=${String(v1.apDungLuc)}, dinhChinhId=${String(v1.dinhChinhId)}, cần cả hai null (§16.3)`);
+    }
+    for (let k = 2; k <= n; k++) {
+        const ds = apDung.filter((d) => d.ketThuc.phienBanSau === k);
+        if (ds.length !== 1) {
+            loi.push(`phiên bản ${String(k)}: ${String(ds.length)} đề xuất AP_DUNG ra phiên bản này, cần đúng 1 (§16.3)`);
+            continue;
+        }
+        const d = ds[0];
+        if (d.phienBanGoc !== k - 1)
+            loi.push(`đề xuất ${d.id}: ra phiên bản ${String(k)} mà phienBanGoc=${String(d.phienBanGoc)}, cần ${String(k - 1)} (§16.3)`);
+        const nd = bamNoiDungDinhChinhLai(d.noiDungDeXuat);
+        const v = lop.phienBan[k - 1];
+        if (nd !== v.bamNoiDung)
+            loi.push(`đề xuất ${d.id}: N(noiDungDeXuat) = ${nd}, khác bamNoiDung ${v.bamNoiDung} của phiên bản ${String(k)} (§16.3)`);
+        if (v.dinhChinhId !== d.id)
+            loi.push(`phiên bản ${String(k)}: dinhChinhId=${String(v.dinhChinhId)}, đề xuất áp ra nó là ${d.id} (§16.3)`);
+        if (v.apDungLuc !== d.ketThuc.luc) {
+            loi.push(`phiên bản ${String(k)}: apDungLuc=${String(v.apDungLuc)}, khác ketThuc.luc ${d.ketThuc.luc} của đề xuất ${d.id} (§16.3)`);
+        }
+        const kt = d.ketThuc;
+        if (kt.hanSau !== v.han)
+            loi.push(`đề xuất ${d.id}: hanSau ${String(kt.hanSau)} khác han ${v.han} của phiên bản ${String(k)} (§16.5)`);
+        const truoc = lop.phienBan[k - 2].han;
+        if (k === 2 ? kt.hanTruoc !== truoc : kt.hanTruoc < truoc) {
+            loi.push(`đề xuất ${d.id}: hanTruoc ${String(kt.hanTruoc)} ${k === 2 ? "khác" : "trước"} han ${truoc} của phiên bản ${String(k - 1)} (§16.5)`);
+        }
+    }
+    for (const d of apDung) {
+        const k = d.ketThuc.phienBanSau;
+        if (k < 2 || k > n)
+            loi.push(`đề xuất ${d.id}: AP_DUNG ra phiên bản ${String(k)}, không có trong dinhChinh.phienBan (§16.3)`);
+    }
+    const hanCuoi = lop.phienBan[n - 1]?.han;
+    const hanNop = bo.moNiemPhong?.goi.hanNop;
+    if (hanCuoi !== undefined && hanNop !== undefined && (hanNop === null || hanNop < hanCuoi)) {
+        loi.push(`moNiemPhong.goi.hanNop ${String(hanNop)} trước han ${hanCuoi} của phiên bản cuối ${String(n)} (§16.5)`);
+    }
+    if (n > 0 && bo.yeuCau !== null) {
+        const hienHanh = bamYeuCauLai(bo.yeuCau);
+        const cuoi = lop.phienBan[n - 1];
+        if (hienHanh !== cuoi.bamYeuCau) {
+            loi.push(`B_yc tính từ yeuCau cấp cao nhất là ${hienHanh}, khác bamYeuCau ${cuoi.bamYeuCau} của phiên bản cuối ${String(cuoi.so)} (§16.3)`);
+        }
+    }
+    const daCo = new Set();
+    lop.deXuat.forEach((d, i) => {
+        if (daCo.has(d.id))
+            loi.push(`đề xuất ${d.id} xuất hiện hai lần ở dinhChinh.deXuat (§16.4)`);
+        daCo.add(d.id);
+        const truoc = lop.deXuat[i - 1];
+        if (truoc !== undefined && d.deXuatLuc < truoc.deXuatLuc) {
+            loi.push(`đề xuất ${d.id} lập lúc ${d.deXuatLuc}, đứng sau đề xuất lập lúc ${truoc.deXuatLuc} — deXuat phải xếp theo deXuatLuc (§16.4)`);
+        }
+    });
+    for (const d of lop.deXuat) {
+        const nd = bamNoiDungDinhChinhLai(d.noiDungDeXuat);
+        if (nd !== d.bamNoiDungDeXuat)
+            loi.push(`đề xuất ${d.id}: bamNoiDungDeXuat đã lưu ${d.bamNoiDungDeXuat}, tính lại ra ${nd} (§16.4)`);
+        const bdx = bamDeXuatLai({ ...d, rfqId: bo.rfqId });
+        if (bdx !== d.bamDeXuat)
+            loi.push(`đề xuất ${d.id}: bamDeXuat đã lưu ${d.bamDeXuat}, tính lại ra ${bdx} (§16.4)`);
+        const han24 = cong24Gio(d.deXuatLuc);
+        const daKy = new Set();
+        for (const c of d.chuKy) {
+            const ai = c.nguoi.userId;
+            if (c.bamDeXuatLucKy !== d.bamDeXuat)
+                loi.push(`đề xuất ${d.id}: chữ ký của ${ai} mang bamDeXuatLucKy ${c.bamDeXuatLucKy}, khác bamDeXuat (§16.4)`);
+            if (ai === bo.quanTri.goi.nguoiTao)
+                loi.push(`đề xuất ${d.id}: người ký ${ai} chính là người tạo gói (§16.4)`);
+            if (ai === d.nguoiDeXuat.userId)
+                loi.push(`đề xuất ${d.id}: người ký ${ai} chính là người đề xuất (§16.4)`);
+            if (c.kyLuc < d.deXuatLuc || c.kyLuc > han24) {
+                loi.push(`đề xuất ${d.id}: ${ai} ký lúc ${c.kyLuc}, ngoài [${d.deXuatLuc}, ${han24}] (§16.4)`);
+            }
+            if (daKy.has(ai))
+                loi.push(`đề xuất ${d.id}: người ${ai} ký hai lần (§16.4)`);
+            daKy.add(ai);
+        }
+        const goc = lop.phienBan.find((v) => v.so === d.phienBanGoc)?.noiDung;
+        const doiLuong = goc !== undefined && d.noiDungDeXuat.dong.some((x) => !goc.dong.some((g) => g.lineNo === x.lineNo && bangSo(g.soLuong, x.soLuong)));
+        const doiTrongYeu = goc !== undefined && (doiLuong || d.noiDungDeXuat.soNgayGiao !== goc.soNgayGiao ||
+            d.noiDungDeXuat.dong.some((x) => goc.dong.some((g) => g.lineNo === x.lineNo && g.donVi !== x.donVi)));
+        if (doiTrongYeu && d.mucDo !== "TRONG_YEU") {
+            loi.push(`đề xuất ${d.id}: mucDo=${d.mucDo} mà đổi số lượng, đơn vị, số ngày giao hay thêm dòng so với phiên bản ${String(d.phienBanGoc)}, cần TRONG_YEU (§16.4)`);
+        }
+        if (d.soChuKyCan !== 1 && d.soChuKyCan !== 2)
+            loi.push(`đề xuất ${d.id}: soChuKyCan=${String(d.soChuKyCan)}, cần 1 hay 2 (§16.4)`);
+        else if (bo.quanTri.goi.requiresDualApproval && d.soChuKyCan !== 2) {
+            loi.push(`đề xuất ${d.id}: soChuKyCan=1 mà gói bật cờ hai chữ ký (requiresDualApproval), cần 2 (§16.4)`);
+        }
+        else if (d.soChuKyCan !== 2 && d.giaTriUocLuong === null && doiLuong) {
+            loi.push(`đề xuất ${d.id}: soChuKyCan=1 mà không có giá trị ước lượng và đổi số lượng hay thêm dòng, cần 2 (§16.4)`);
+        }
+        const kt = d.ketThuc;
+        if (kt?.ketQua !== "AP_DUNG")
+            continue;
+        if (d.chuKy.length < d.soChuKyCan) {
+            loi.push(`đề xuất ${d.id}: AP_DUNG với ${String(d.chuKy.length)} chữ ký, cần ${String(d.soChuKyCan)} (§16.4)`);
+        }
+        const kyMuon = d.chuKy.reduce((m, c) => (c.kyLuc > m ? c.kyLuc : m), d.deXuatLuc);
+        if (kt.luc < kyMuon || kt.luc > han24) {
+            loi.push(`đề xuất ${d.id}: áp dụng lúc ${kt.luc}, ngoài [${kyMuon}, ${han24}] — sau mọi chữ ký, trong 24 giờ từ lúc lập (§16.4)`);
+        }
+        if (kt.hanSau < kt.hanTruoc)
+            loi.push(`đề xuất ${d.id}: hạn sau ${kt.hanSau} trước hạn trước ${kt.hanTruoc} (§16.5)`);
+    }
+    const loiThoi = new Set();
+    for (const b of bo.moNiemPhong?.baoGia ?? []) {
+        const dau = b.phienBanNoiDung ?? 1;
+        const canDuoi = Math.max(1, ...lop.phienBan.filter((v) => v.apDungLuc !== null && v.apDungLuc <= b.nopLuc).map((v) => v.so));
+        if (dau < canDuoi) {
+            loi.push(`báo giá ${b.bidVersionId}: nộp lúc ${b.nopLuc} mang dấu phiên bản ${String(dau)}, cần ≥ ${String(canDuoi)} (§16.7)`);
+        }
+        if (dau > n)
+            loi.push(`báo giá ${b.bidVersionId}: dấu phiên bản ${String(dau)} lớn hơn số phiên bản ${String(n)} (§16.7)`);
+        if (apDung.some((d) => d.mucDo === "TRONG_YEU" && d.ketThuc.phienBanSau > dau))
+            loiThoi.add(b.bidVersionId);
+    }
+    for (const luot of bo.luotCham) {
+        for (const h of luot.hang) {
+            const coMa = (h.maThieu ?? []).includes(MA_NOP_TRUOC_DINH_CHINH);
+            if (loiThoi.has(h.bidVersionId)) {
+                if (!coMa)
+                    loi.push(`lượt chấm ${luot.evaluationId}: hàng ${h.bidVersionId} lỗi thời mà maThieu không chứa ${MA_NOP_TRUOC_DINH_CHINH} (§16.8)`);
+                if (h.rank !== null)
+                    loi.push(`lượt chấm ${luot.evaluationId}: hàng ${h.bidVersionId} lỗi thời mà mang hạng ${String(h.rank)} (§16.8)`);
+            }
+            else if (coMa) {
+                loi.push(`lượt chấm ${luot.evaluationId}: hàng ${h.bidVersionId} không lỗi thời mà maThieu chứa ${MA_NOP_TRUOC_DINH_CHINH} (§16.8)`);
+            }
+        }
+    }
+    return { loi, soPhienBan: n, soDeXuat: lop.deXuat.length, soLoiThoi: loiThoi.size };
+}
+return Object.freeze({ MA_NOP_TRUOC_DINH_CHINH, kiemDinhChinh });
+})();
+
+// ---- tools/bo-xuat-danh-gia/src/kiem.ts
+const __tp_m25 = (() => {
 const { DAC_TA } = __tp_m3; const { laTuChoi, tinhChiPhiHieuDung } = __tp_m4;
 const { khongTinhDuoc, tinhLai, xepHangLai } = __tp_m5;
 const { PHIEN_BAN_BUNDLE } = __tp_m1;
@@ -5859,6 +6332,7 @@ const { kiemRuiRo } = __tp_m17;
 const { kiemGoiYMay } = __tp_m18;
 const { CHAM_DIEM_HAM_THUAN_THAT, kiemChamDiem } = __tp_m21;
 const { kiemMoNiemPhong } = __tp_m22;
+const { kiemDinhChinh } = __tp_m24;
 const SHA_DAC_TA_CU = {
     10: "97153b067f7ccde87d5bd85343350306c184fbdb8f9d5b9a711bd662571e20d4",
     11: "a31604b3c2635f3a0dfa09f88a76f13ba2e1b3b2c7a9e8b8ae937d01be64caa5",
@@ -5867,6 +6341,7 @@ const SHA_DAC_TA_CU = {
     14: "42d210463fa742ea35adc3482a6d16abe6373d0da31c7854aac776c71beb276a",
     15: "19b60b44d48ddfb63fca080d6bd456621f60c7f607debbed1527b215d2b49e4c",
     16: "b910ba13fc77d5fe7ebaf22ca8ce62806fdbbf845f1bc6731c1542171837b266",
+    17: "5511bb9ec1f22033872829318588e27eb6739b452a3f6c8a1fd403cd870a394b",
 };
 const HAM_THUAN_THAT = (chinhSach, dauVao) => {
     const cs = [];
@@ -6001,6 +6476,7 @@ function kiemBo(bo, dacTaDiKem, hamThuan = HAM_THUAN_THAT, hamThuanBenchmark = H
     const goiYMay = kiemGoiYMay(bo);
     const chamDiem = kiemChamDiem(bo, hamThuanChamDiem);
     const moNiemPhong = kiemMoNiemPhong(bo);
+    const dinhChinh = kiemDinhChinh(bo);
     return {
         dat: loiBo.length === 0 &&
             soLech === 0 &&
@@ -6011,7 +6487,8 @@ function kiemBo(bo, dacTaDiKem, hamThuan = HAM_THUAN_THAT, hamThuanBenchmark = H
             ruiRo.loi.length === 0 &&
             (goiYMay === null || goiYMay.loi.length === 0) &&
             (chamDiem === null || chamDiem.loi.length === 0) &&
-            (moNiemPhong === null || moNiemPhong.loi.length === 0),
+            (moNiemPhong === null || moNiemPhong.loi.length === 0) &&
+            (dinhChinh === null || dinhChinh.loi.length === 0),
         soHang: hang.length,
         soDat,
         soLech,
@@ -6027,18 +6504,19 @@ function kiemBo(bo, dacTaDiKem, hamThuan = HAM_THUAN_THAT, hamThuanBenchmark = H
         goiYMay,
         chamDiem,
         moNiemPhong,
+        dinhChinh,
     };
 }
 return Object.freeze({ SHA_DAC_TA_CU, HAM_THUAN_THAT, kiemBo });
 })();
 
 // ---- tools/bo-xuat-danh-gia/src/kiem-thu-muc.ts
-const __tp_m24 = (() => {
+const __tp_m26 = (() => {
 const { createHash } = __tp_node_crypto;
 const { readFile } = __tp_node_fs_promises;
 const { join } = __tp_node_path;
 const { TEP_DAC_TA, TEP_DU_LIEU, docBo } = __tp_m1;
-const { kiemBo } = __tp_m23;
+const { kiemBo } = __tp_m25;
 function bam(vanBan) {
     return createHash("sha256").update(Buffer.from(vanBan, "utf8")).digest("hex");
 }
@@ -6106,6 +6584,12 @@ async function kiemThuMuc(thuMuc, ra, loi) {
         ra(`mo-niem-phong\tyeu-cau=${String(kq.moNiemPhong.soYeuCau)}\tphe-duyet=${String(kq.moNiemPhong.soPheDuyet)}` +
             `\tbao-gia=${String(kq.moNiemPhong.soBaoGia)}\tloi=${String(kq.moNiemPhong.loi.length)}\n`);
     }
+    if (kq.dinhChinh !== null) {
+        for (const d of kq.dinhChinh.loi)
+            ra(`LOI-DINH-CHINH\t${d}\n`);
+        ra(`dinh-chinh\tphien-ban=${String(kq.dinhChinh.soPhienBan)}\tde-xuat=${String(kq.dinhChinh.soDeXuat)}` +
+            `\tloi-thoi=${String(kq.dinhChinh.soLoiThoi)}\tloi=${String(kq.dinhChinh.loi.length)}\n`);
+    }
     ra(`${kq.dat ? "ok=true" : "ok=false"}` +
         `\thang=${String(kq.soHang)}\tdat=${String(kq.soDat)}\tlech=${String(kq.soLech)}` +
         `\tkhong-tai-lap-duoc=${String(kq.soKhongTaiLapDuoc)}\n`);
@@ -6115,7 +6599,7 @@ return Object.freeze({ kiemThuMuc });
 })();
 
 // ---- tools/bo-xuat-danh-gia/src/tham-so.ts
-const __tp_m25 = (() => {
+const __tp_m27 = (() => {
 function docCo(thamSo, can, tuyChon = []) {
     const duoc = [...can, ...tuyChon];
     const ra = new Map();
@@ -6143,13 +6627,13 @@ return Object.freeze({ docCo });
 })();
 
 // ---- tools/bo-xuat-danh-gia/src/mot-tep/kiem-bang-chung.ts
-const __tp_m26 = (() => {
+const __tp_m28 = (() => {
 const { readFile } = __tp_node_fs_promises;
 const { argv, exit, stderr, stdout } = __tp_node_process;
 const { TEP_DAC_TA, TEP_DU_LIEU } = __tp_m1;
 const { docChuKy, docKhoaDaDan, kiemBienNhanBangKhoa, tachTepBienNhan } = __tp_m2;
-const { kiemThuMuc } = __tp_m24;
-const { docCo } = __tp_m25;
+const { kiemThuMuc } = __tp_m26;
+const { docCo } = __tp_m27;
 const CACH_DUNG = `Cách dùng (node trần, không cần kho, không mạng):
   node kiem-bang-chung.mjs <thu-muc-bo>
   node kiem-bang-chung.mjs kiem --bo <thu-muc-bo>
